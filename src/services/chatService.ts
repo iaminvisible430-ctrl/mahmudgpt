@@ -4,11 +4,13 @@ const CHAT_URL = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/chat`;
 
 export async function streamChat({
   messages,
+  mode,
   onDelta,
   onDone,
   onError,
 }: {
   messages: ChatMessage[];
+  mode?: string;
   onDelta: (text: string) => void;
   onDone: () => void;
   onError?: (error: string) => void;
@@ -19,7 +21,7 @@ export async function streamChat({
       "Content-Type": "application/json",
       Authorization: `Bearer ${import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY}`,
     },
-    body: JSON.stringify({ messages }),
+    body: JSON.stringify({ messages, mode }),
   });
 
   if (!resp.ok) {
@@ -63,7 +65,6 @@ export async function streamChat({
     }
   }
 
-  // flush
   if (buffer.trim()) {
     for (let raw of buffer.split("\n")) {
       if (!raw) continue;
@@ -81,4 +82,23 @@ export async function streamChat({
   }
 
   onDone();
+}
+
+export async function generateImage(prompt: string): Promise<string> {
+  const resp = await fetch(`${import.meta.env.VITE_SUPABASE_URL}/functions/v1/generate-image`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      Authorization: `Bearer ${import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY}`,
+    },
+    body: JSON.stringify({ prompt }),
+  });
+
+  if (!resp.ok) {
+    const err = await resp.json().catch(() => ({ error: "Image generation failed" }));
+    throw new Error(err.error || "Image generation failed");
+  }
+
+  const data = await resp.json();
+  return data.imageUrl;
 }

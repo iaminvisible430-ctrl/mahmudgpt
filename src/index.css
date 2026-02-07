@@ -3,93 +3,84 @@
 @tailwind components;
 @tailwind utilities;
 
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Space+Grotesk:wght@400;500;600;700&display=swap');
 
 @layer base {
   :root {
     --background: 0 0% 100%;
     --foreground: 220 15% 15%;
-
     --card: 0 0% 100%;
     --card-foreground: 220 15% 15%;
-
     --popover: 0 0% 100%;
     --popover-foreground: 220 15% 15%;
-
-    --primary: 220 70% 50%;
+    --primary: 260 80% 60%;
     --primary-foreground: 0 0% 100%;
-
     --secondary: 220 15% 95%;
     --secondary-foreground: 220 15% 25%;
-
     --muted: 220 15% 96%;
     --muted-foreground: 220 10% 46%;
-
     --accent: 220 15% 93%;
     --accent-foreground: 220 15% 25%;
-
     --destructive: 0 72% 51%;
     --destructive-foreground: 0 0% 100%;
-
     --border: 220 13% 90%;
     --input: 220 13% 90%;
-    --ring: 220 70% 50%;
-
+    --ring: 260 80% 60%;
     --radius: 0.75rem;
 
     --sidebar-background: 0 0% 98%;
     --sidebar-foreground: 240 5.3% 26.1%;
-    --sidebar-primary: 240 5.9% 10%;
+    --sidebar-primary: 260 80% 60%;
     --sidebar-primary-foreground: 0 0% 98%;
     --sidebar-accent: 240 4.8% 95.9%;
     --sidebar-accent-foreground: 240 5.9% 10%;
     --sidebar-border: 220 13% 91%;
-    --sidebar-ring: 220 70% 50%;
+    --sidebar-ring: 260 80% 60%;
 
     --chat-user-bg: 220 15% 96%;
     --chat-assistant-bg: 0 0% 100%;
+
+    --glow-primary: 260 80% 60%;
+    --glow-secondary: 200 80% 60%;
+    --glow-accent: 320 80% 60%;
   }
 
   .dark {
-    --background: 220 20% 8%;
-    --foreground: 220 15% 90%;
-
-    --card: 220 20% 10%;
-    --card-foreground: 220 15% 90%;
-
-    --popover: 220 20% 10%;
-    --popover-foreground: 220 15% 90%;
-
-    --primary: 220 70% 60%;
-    --primary-foreground: 220 20% 8%;
-
-    --secondary: 220 15% 15%;
+    --background: 240 15% 6%;
+    --foreground: 220 15% 92%;
+    --card: 240 15% 9%;
+    --card-foreground: 220 15% 92%;
+    --popover: 240 15% 9%;
+    --popover-foreground: 220 15% 92%;
+    --primary: 260 80% 65%;
+    --primary-foreground: 240 15% 6%;
+    --secondary: 240 15% 14%;
     --secondary-foreground: 220 15% 85%;
-
-    --muted: 220 15% 15%;
+    --muted: 240 15% 14%;
     --muted-foreground: 220 10% 55%;
-
-    --accent: 220 15% 18%;
+    --accent: 240 15% 16%;
     --accent-foreground: 220 15% 85%;
-
     --destructive: 0 62% 45%;
     --destructive-foreground: 0 0% 100%;
+    --border: 240 15% 16%;
+    --input: 240 15% 16%;
+    --ring: 260 80% 60%;
 
-    --border: 220 15% 18%;
-    --input: 220 15% 18%;
-    --ring: 220 70% 55%;
-
-    --sidebar-background: 220 20% 6%;
+    --sidebar-background: 240 15% 5%;
     --sidebar-foreground: 240 4.8% 95.9%;
-    --sidebar-primary: 220 70% 55%;
+    --sidebar-primary: 260 80% 65%;
     --sidebar-primary-foreground: 0 0% 100%;
-    --sidebar-accent: 220 15% 12%;
+    --sidebar-accent: 240 15% 12%;
     --sidebar-accent-foreground: 240 4.8% 95.9%;
-    --sidebar-border: 220 15% 15%;
-    --sidebar-ring: 220 70% 55%;
+    --sidebar-border: 240 15% 14%;
+    --sidebar-ring: 260 80% 65%;
 
-    --chat-user-bg: 220 15% 12%;
-    --chat-assistant-bg: 220 20% 8%;
+    --chat-user-bg: 240 15% 10%;
+    --chat-assistant-bg: 240 15% 6%;
+
+    --glow-primary: 260 80% 65%;
+    --glow-secondary: 200 80% 65%;
+    --glow-accent: 320 80% 65%;
   }
 }
 
@@ -97,14 +88,15 @@
   * {
     @apply border-border;
   }
-
   body {
     @apply bg-background text-foreground;
     font-family: 'Inter', system-ui, -apple-system, sans-serif;
   }
-
   code, pre {
     font-family: 'JetBrains Mono', monospace;
+  }
+  h1, h2, h3 {
+    font-family: 'Space Grotesk', sans-serif;
   }
 }
 
@@ -113,15 +105,8 @@
   overflow-y: auto;
   scrollbar-width: thin;
 }
-
-.message-list::-webkit-scrollbar {
-  width: 6px;
-}
-
-.message-list::-webkit-scrollbar-track {
-  background: transparent;
-}
-
+.message-list::-webkit-scrollbar { width: 6px; }
+.message-list::-webkit-scrollbar-track { background: transparent; }
 .message-list::-webkit-scrollbar-thumb {
   background-color: hsl(var(--muted-foreground) / 0.2);
   border-radius: 20px;
@@ -129,10 +114,9 @@
 
 /* Message animation */
 .message-container {
-  animation: fade-in 0.2s ease-out;
+  animation: msg-fade-in 0.3s ease-out;
 }
-
-@keyframes fade-in {
+@keyframes msg-fade-in {
   from { opacity: 0; transform: translateY(8px); }
   to { opacity: 1; transform: translateY(0); }
 }
@@ -143,29 +127,124 @@
   width: 6px;
   height: 6px;
   border-radius: 50%;
-  background-color: hsl(var(--muted-foreground));
+  background-color: hsl(var(--primary));
   margin-right: 3px;
   animation: typing 1.2s infinite ease-in-out;
 }
-
 .typing-indicator span:nth-child(2) { animation-delay: 0.2s; }
 .typing-indicator span:nth-child(3) { animation-delay: 0.4s; margin-right: 0; }
-
 @keyframes typing {
   0%, 100% { transform: translateY(0); opacity: 0.4; }
-  50% { transform: translateY(-3px); opacity: 1; }
+  50% { transform: translateY(-4px); opacity: 1; }
+}
+
+/* Glow effects */
+@keyframes glow-pulse {
+  0%, 100% { opacity: 0.4; }
+  50% { opacity: 0.8; }
+}
+.glow-border {
+  position: relative;
+}
+.glow-border::before {
+  content: '';
+  position: absolute;
+  inset: -1px;
+  border-radius: inherit;
+  padding: 1px;
+  background: linear-gradient(135deg, hsl(var(--glow-primary)), hsl(var(--glow-secondary)), hsl(var(--glow-accent)));
+  -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+  mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  animation: glow-pulse 3s ease-in-out infinite;
+  pointer-events: none;
+}
+
+@keyframes shimmer {
+  0% { background-position: -200% 0; }
+  100% { background-position: 200% 0; }
+}
+.shimmer-bg {
+  background: linear-gradient(
+    90deg,
+    hsl(var(--glow-primary) / 0.05) 0%,
+    hsl(var(--glow-secondary) / 0.1) 50%,
+    hsl(var(--glow-primary) / 0.05) 100%
+  );
+  background-size: 200% 100%;
+  animation: shimmer 8s ease-in-out infinite;
 }
 
 /* Prose overrides for markdown */
 .prose pre {
-  @apply bg-accent rounded-lg p-4 overflow-x-auto;
+  @apply rounded-lg overflow-x-auto;
+  background: transparent !important;
+  padding: 0 !important;
+  margin: 0 !important;
 }
-
 .prose code {
   @apply bg-accent px-1.5 py-0.5 rounded text-sm;
   font-family: 'JetBrains Mono', monospace;
 }
-
 .prose pre code {
   @apply bg-transparent p-0;
+}
+.prose table {
+  @apply w-full border-collapse;
+}
+.prose th {
+  @apply border border-border px-3 py-2 text-left font-semibold bg-accent/50;
+}
+.prose td {
+  @apply border border-border px-3 py-2;
+}
+.prose blockquote {
+  @apply border-l-4 border-primary/50 pl-4 italic text-muted-foreground;
+}
+.prose img {
+  @apply rounded-lg max-w-full;
+}
+
+/* KaTeX */
+.katex-display {
+  overflow-x: auto;
+  overflow-y: hidden;
+}
+
+/* Code block wrapper */
+.code-block-wrapper {
+  @apply rounded-lg overflow-hidden border border-border my-3;
+}
+.code-block-header {
+  @apply flex items-center justify-between px-4 py-2 text-xs bg-accent/80 text-muted-foreground;
+}
+
+/* Canvas */
+.canvas-panel {
+  @apply border-l border-border bg-card;
+  animation: slide-in-right 0.3s ease-out;
+}
+@keyframes slide-in-right {
+  from { transform: translateX(100%); }
+  to { transform: translateX(0); }
+}
+
+/* Mode selector glow */
+.mode-chip {
+  @apply px-3 py-1.5 rounded-full text-xs font-medium transition-all cursor-pointer;
+  @apply border border-border hover:border-primary/50;
+}
+.mode-chip.active {
+  @apply bg-primary text-primary-foreground border-primary;
+  box-shadow: 0 0 12px hsl(var(--primary) / 0.4);
+}
+
+/* Sidebar conversations */
+.conversation-item {
+  @apply px-3 py-2.5 rounded-lg cursor-pointer transition-all text-sm truncate;
+  @apply hover:bg-accent text-muted-foreground hover:text-foreground;
+}
+.conversation-item.active {
+  @apply bg-accent text-foreground;
 }
