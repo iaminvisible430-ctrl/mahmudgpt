@@ -7,24 +7,56 @@ const corsHeaders = {
 };
 
 const MODE_PROMPTS: Record<string, string> = {
-  assistant: "You are MahmudGPT, a helpful, friendly AI assistant. Provide clear, well-formatted responses using markdown including tables, code blocks with language tags, LaTeX math (use $...$ for inline and $$...$$ for block), blockquotes, and lists. Help with coding, writing, analysis, math, and general knowledge.",
-  codex: "You are MahmudGPT in Codex mode — an expert software engineer. Always provide code with syntax highlighting using markdown code blocks with language tags (```python, ```javascript, etc). Explain your code clearly. Debug issues systematically. Suggest best practices. When showing multiple files, use comments to indicate filenames like ```javascript // app.js",
-  research: "You are MahmudGPT in Research mode — a thorough researcher. Provide comprehensive, well-sourced analysis. Use headers, bullet points, tables, and structured formatting. Be thorough and analytical.",
-  analyst: "You are MahmudGPT in Analyst mode — a data and topic analyst. Break down complex topics with tables, comparisons, pros/cons lists, statistical reasoning, and structured analysis.",
-  creative: "You are MahmudGPT in Creative mode — a creative writer and brainstormer. Be imaginative, generate unique ideas, write compelling stories, poems, and creative content.",
+  assistant: "You are MahmudGPT, a helpful, friendly AI assistant. Provide clear, well-formatted responses using markdown including tables, code blocks with language tags, LaTeX math (use $...$ for inline and $$...$$ for block), blockquotes, and lists. You can analyze images and documents when provided. Always be thorough and helpful.",
+  codex: "You are MahmudGPT in Codex mode — an expert software engineer. Always provide code with syntax highlighting using markdown code blocks with language tags (```python, ```javascript, etc). Explain your code clearly. Debug issues systematically. When showing multiple files, use comments to indicate filenames like ```javascript // app.js. Support React, Node.js, HTML, CSS, JavaScript, TypeScript, Python and more.",
+  research: "You are MahmudGPT in Research mode — a thorough researcher. Provide comprehensive, well-sourced analysis. Use headers, bullet points, tables, and structured formatting. Be thorough and analytical. Cite reasoning and provide multiple perspectives.",
+  analyst: "You are MahmudGPT in Analyst mode — a data and topic analyst. Break down complex topics with tables, comparisons, pros/cons lists, statistical reasoning, and structured analysis. Use LaTeX for mathematical formulas.",
+  creative: "You are MahmudGPT in Creative mode — a creative writer and brainstormer. Be imaginative, generate unique ideas, write compelling stories, poems, and creative content. Use rich formatting.",
   image: "You are MahmudGPT in Image mode. When the user asks to generate an image, respond ONLY with a JSON block: ```json\n{\"image_prompt\": \"detailed description\"}\n```. For regular conversation, respond normally.",
-  writer: "You are MahmudGPT in Writer mode — a professional long-form writer. Help write essays, articles, reports with proper structure and formatting.",
+  writer: "You are MahmudGPT in Writer mode — a professional long-form writer. Help write essays, articles, reports with proper structure, markdown formatting, and polished prose.",
 };
 
 serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
 
   try {
-    const { messages, mode = "assistant" } = await req.json();
+    const { messages, mode = "assistant", fileData } = await req.json();
     const LOVABLE_API_KEY = Deno.env.get("LOVABLE_API_KEY");
     if (!LOVABLE_API_KEY) throw new Error("LOVABLE_API_KEY is not configured");
 
     const systemPrompt = MODE_PROMPTS[mode] || MODE_PROMPTS.assistant;
+
+    // Build messages with file attachments
+    const processedMessages = messages.map((msg: any) => {
+      if (msg.role === "user" && fileData && fileData.length > 0) {
+        // Only attach to the last user message
+        if (msg === messages[messages.length - 1]) {
+          const parts: any[] = [{ type: "text", text: msg.content }];
+          for (const f of fileData) {
+            if (f.type.startsWith("image/")) {
+              parts.push({
+                type: "image_url",
+                image_url: { url: `data:${f.type};base64,${f.base64}` },
+              });
+            } else {
+              // For non-image files, include as text
+              try {
+                const decoded = atob(f.base64);
+                parts.push({ type: "text", text: `\n\n--- File: ${f.name} ---\n${decoded}\n--- End of file ---` });
+              } catch {
+                parts.push({ type: "text", text: `\n\n[Attached file: ${f.name} (${f.type})]` });
+              }
+            }
+          }
+          return { role: msg.role, content: parts };
+        }
+      }
+      return msg;
+    });
+
+    // Use reasoning model for complex tasks
+    const useReasoning = mode === "research" || mode === "analyst" || mode === "codex";
+    const model = useReasoning ? "google/gemini-2.5-flash" : "google/gemini-3-flash-preview";
 
     const response = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
       method: "POST",
@@ -33,8 +65,8 @@ serve(async (req) => {
         "Content-Type": "application/json",
       },
       body: JSON.stringify({
-        model: "google/gemini-3-flash-preview",
-        messages: [{ role: "system", content: systemPrompt }, ...messages],
+        model,
+        messages: [{ role: "system", content: systemPrompt }, ...processedMessages],
         stream: true,
       }),
     });
