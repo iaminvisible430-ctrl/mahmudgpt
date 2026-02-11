@@ -1,4 +1,4 @@
-export type ChatMessage = { role: "user" | "assistant"; content: string };
+export type ChatMessage = { role: "user" | "assistant" | "system"; content: string };
 
 const CHAT_URL = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/chat`;
 
@@ -6,14 +6,18 @@ export async function streamChat({
   messages,
   mode,
   onDelta,
+  onThinking,
   onDone,
   onError,
+  fileData,
 }: {
   messages: ChatMessage[];
   mode?: string;
   onDelta: (text: string) => void;
+  onThinking?: (text: string) => void;
   onDone: () => void;
   onError?: (error: string) => void;
+  fileData?: { name: string; type: string; base64: string }[];
 }) {
   const resp = await fetch(CHAT_URL, {
     method: "POST",
@@ -21,7 +25,7 @@ export async function streamChat({
       "Content-Type": "application/json",
       Authorization: `Bearer ${import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY}`,
     },
-    body: JSON.stringify({ messages, mode }),
+    body: JSON.stringify({ messages, mode, fileData }),
   });
 
   if (!resp.ok) {
@@ -36,9 +40,8 @@ export async function streamChat({
   const reader = resp.body.getReader();
   const decoder = new TextDecoder();
   let buffer = "";
-  let done = false;
 
-  while (!done) {
+  while (true) {
     const { done: readerDone, value } = await reader.read();
     if (readerDone) break;
     buffer += decoder.decode(value, { stream: true });
@@ -52,11 +55,15 @@ export async function streamChat({
       if (!line.startsWith("data: ")) continue;
 
       const json = line.slice(6).trim();
-      if (json === "[DONE]") { done = true; break; }
+      if (json === "[DONE]") { onDone(); return; }
 
       try {
         const parsed = JSON.parse(json);
-        const content = parsed.choices?.[0]?.delta?.content as string | undefined;
+        const delta = parsed.choices?.[0]?.delta;
+        if (delta?.reasoning_content && onThinking) {
+          onThinking(delta.reasoning_content);
+        }
+        const content = delta?.content as string | undefined;
         if (content) onDelta(content);
       } catch {
         buffer = line + "\n" + buffer;
@@ -65,11 +72,11 @@ export async function streamChat({
     }
   }
 
+  // Process remaining buffer
   if (buffer.trim()) {
     for (let raw of buffer.split("\n")) {
       if (!raw) continue;
       if (raw.endsWith("\r")) raw = raw.slice(0, -1);
-      if (raw.startsWith(":") || raw.trim() === "") continue;
       if (!raw.startsWith("data: ")) continue;
       const json = raw.slice(6).trim();
       if (json === "[DONE]") continue;
@@ -101,4 +108,38 @@ export async function generateImage(prompt: string): Promise<string> {
 
   const data = await resp.json();
   return data.imageUrl;
+}
+
+export async function speakWithElevenLabs(text: string, voiceId: string): Promise<void> {
+  const response = await fetch(
+    `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/elevenlabs-tts`,
+    {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        apikey: import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY,
+        Authorization: `Bearer ${import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY}`,
+      },
+      body: JSON.stringify({ text: text.slice(0, 4000), voiceId }),
+    }
+  );
+
+  if (!response.ok) throw new Error("TTS failed");
+
+  const audioBlob = await response.blob();
+  const audioUrl = URL.createObjectURL(audioBlob);
+  const audio = new Audio(audioUrl);
+  await audio.play();
+}
+
+export function fileToBase64(file: File): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => {
+      const result = reader.result as string;
+      resolve(result.split(",")[1]); // Remove data:...;base64, prefix
+    };
+    reader.onerror = reject;
+    reader.readAsDataURL(file);
+  });
 }

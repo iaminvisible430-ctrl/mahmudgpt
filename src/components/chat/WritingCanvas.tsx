@@ -1,6 +1,8 @@
-import React, { useState } from "react";
-import { X, Copy, Check, Download, Bold, Italic, List, Heading, Quote } from "lucide-react";
+import React, { useState, useEffect } from "react";
+import { X, Copy, Check, Download, Eye, Edit3, Maximize2, Minimize2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import MarkdownRenderer from "./MarkdownRenderer";
+import { cn } from "@/lib/utils";
 
 interface Props {
   initialContent?: string;
@@ -10,7 +12,11 @@ interface Props {
 const WritingCanvas: React.FC<Props> = ({ initialContent = "", onClose }) => {
   const [content, setContent] = useState(initialContent);
   const [copied, setCopied] = useState(false);
+  const [viewMode, setViewMode] = useState<"edit" | "preview" | "split">("split");
+  const [isFullscreen, setIsFullscreen] = useState(false);
   const textareaRef = React.useRef<HTMLTextAreaElement>(null);
+
+  useEffect(() => { setContent(initialContent); }, [initialContent]);
 
   const handleCopy = () => {
     navigator.clipboard.writeText(content);
@@ -21,41 +27,39 @@ const WritingCanvas: React.FC<Props> = ({ initialContent = "", onClose }) => {
   const handleDownload = () => {
     const blob = new Blob([content], { type: "text/markdown" });
     const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = "document.md";
-    a.click();
+    const a = document.createElement("a"); a.href = url; a.download = "document.md"; a.click();
     URL.revokeObjectURL(url);
   };
 
-  const insertFormat = (before: string, after: string = "") => {
-    const ta = textareaRef.current;
-    if (!ta) return;
-    const start = ta.selectionStart;
-    const end = ta.selectionEnd;
-    const sel = content.substring(start, end);
-    const newContent = content.substring(0, start) + before + sel + after + content.substring(end);
-    setContent(newContent);
-    setTimeout(() => {
-      ta.focus();
-      ta.selectionStart = start + before.length;
-      ta.selectionEnd = start + before.length + sel.length;
-    }, 0);
-  };
-
   const wordCount = content.trim() ? content.trim().split(/\s+/).length : 0;
-  const charCount = content.length;
 
   return (
-    <div className="canvas-panel h-full flex flex-col w-full md:w-[45vw] lg:w-[40vw]">
-      <div className="flex items-center justify-between px-4 py-3 border-b border-border bg-card">
-        <h3 className="text-sm font-semibold">Writing Canvas</h3>
+    <div className={cn(
+      "canvas-panel flex flex-col bg-card border-l border-border",
+      isFullscreen ? "fixed inset-0 z-50 w-full" : "h-full w-full md:w-[50vw] lg:w-[45vw]"
+    )}>
+      <div className="flex items-center justify-between px-4 py-2.5 border-b border-border bg-card">
+        <h3 className="text-sm font-semibold font-['Space_Grotesk']">Writing Canvas</h3>
         <div className="flex items-center gap-1">
-          <Button variant="ghost" size="sm" onClick={handleCopy} className="h-7 text-xs gap-1">
+          <div className="flex items-center bg-accent/50 rounded-lg p-0.5 mr-2">
+            <button onClick={() => setViewMode("edit")} className={cn("px-2 py-1 rounded text-[10px] transition-colors", viewMode === "edit" ? "bg-primary/20 text-primary" : "text-muted-foreground")}>
+              <Edit3 className="h-3 w-3" />
+            </button>
+            <button onClick={() => setViewMode("split")} className={cn("px-2 py-1 rounded text-[10px] transition-colors", viewMode === "split" ? "bg-primary/20 text-primary" : "text-muted-foreground")}>
+              Split
+            </button>
+            <button onClick={() => setViewMode("preview")} className={cn("px-2 py-1 rounded text-[10px] transition-colors", viewMode === "preview" ? "bg-primary/20 text-primary" : "text-muted-foreground")}>
+              <Eye className="h-3 w-3" />
+            </button>
+          </div>
+          <Button variant="ghost" size="sm" onClick={handleCopy} className="h-7 text-xs">
             {copied ? <Check className="h-3 w-3" /> : <Copy className="h-3 w-3" />}
           </Button>
-          <Button variant="ghost" size="sm" onClick={handleDownload} className="h-7 text-xs gap-1">
+          <Button variant="ghost" size="sm" onClick={handleDownload} className="h-7 text-xs">
             <Download className="h-3 w-3" />
+          </Button>
+          <Button variant="ghost" size="icon" onClick={() => setIsFullscreen(!isFullscreen)} className="h-7 w-7">
+            {isFullscreen ? <Minimize2 className="h-3.5 w-3.5" /> : <Maximize2 className="h-3.5 w-3.5" />}
           </Button>
           <Button variant="ghost" size="icon" onClick={onClose} className="h-7 w-7">
             <X className="h-4 w-4" />
@@ -63,39 +67,31 @@ const WritingCanvas: React.FC<Props> = ({ initialContent = "", onClose }) => {
         </div>
       </div>
 
-      {/* Toolbar */}
-      <div className="flex items-center gap-1 px-3 py-1.5 border-b border-border bg-accent/30">
-        <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => insertFormat("**", "**")} title="Bold">
-          <Bold className="h-3.5 w-3.5" />
-        </Button>
-        <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => insertFormat("*", "*")} title="Italic">
-          <Italic className="h-3.5 w-3.5" />
-        </Button>
-        <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => insertFormat("## ")} title="Heading">
-          <Heading className="h-3.5 w-3.5" />
-        </Button>
-        <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => insertFormat("- ")} title="List">
-          <List className="h-3.5 w-3.5" />
-        </Button>
-        <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => insertFormat("> ")} title="Quote">
-          <Quote className="h-3.5 w-3.5" />
-        </Button>
+      <div className="flex-1 flex overflow-hidden">
+        {(viewMode === "edit" || viewMode === "split") && (
+          <div className={cn("flex flex-col", viewMode === "split" ? "w-1/2 border-r border-border" : "w-full")}>
+            <textarea
+              ref={textareaRef}
+              value={content}
+              onChange={(e) => setContent(e.target.value)}
+              className="flex-1 bg-transparent p-4 resize-none outline-none text-sm leading-relaxed font-mono placeholder:text-muted-foreground"
+              placeholder="Start writing in Markdown..."
+              spellCheck
+            />
+          </div>
+        )}
+        {(viewMode === "preview" || viewMode === "split") && (
+          <div className={cn("overflow-auto p-4", viewMode === "split" ? "w-1/2" : "w-full")}>
+            <div className="prose prose-sm dark:prose-invert max-w-none text-sm">
+              <MarkdownRenderer content={content} />
+            </div>
+          </div>
+        )}
       </div>
 
-      {/* Editor */}
-      <textarea
-        ref={textareaRef}
-        value={content}
-        onChange={(e) => setContent(e.target.value)}
-        className="flex-1 bg-transparent p-4 resize-none outline-none text-sm leading-relaxed font-sans placeholder:text-muted-foreground"
-        placeholder="Start writing..."
-        spellCheck
-      />
-
-      {/* Footer */}
-      <div className="px-4 py-2 border-t border-border text-[10px] text-muted-foreground flex justify-between">
-        <span>{wordCount} words</span>
-        <span>{charCount} characters</span>
+      <div className="px-4 py-1.5 border-t border-border text-[10px] text-muted-foreground flex justify-between">
+        <span>{wordCount} words · {content.length} chars</span>
+        <span>Markdown</span>
       </div>
     </div>
   );

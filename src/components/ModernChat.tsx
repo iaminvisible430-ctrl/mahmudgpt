@@ -1,19 +1,25 @@
 import React, { useState, useRef, useEffect, useCallback } from "react";
-import { Send, Mic, MicOff, ArrowDown, Menu, Sun, Moon } from "lucide-react";
+import { Send, Mic, MicOff, ArrowDown, Menu, Sun, Moon, Phone, Settings2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
-import { streamChat, generateImage, type ChatMessage as ChatMsg } from "@/services/chatService";
+import { streamChat, generateImage, speakWithElevenLabs, fileToBase64, type ChatMessage as ChatMsg } from "@/services/chatService";
 import { speak, stopSpeaking, isSpeaking } from "@/services/ttsService";
 import MessageBubble from "./MessageBubble";
 import ModeSelector, { type AiMode } from "./chat/ModeSelector";
 import ChatSidebar, { type Conversation } from "./chat/ChatSidebar";
 import CodeCanvas from "./chat/CodeCanvas";
 import WritingCanvas from "./chat/WritingCanvas";
+import FileUpload, { type UploadedFile } from "./chat/FileUpload";
+import VoiceChat from "./chat/VoiceChat";
+import SettingsPanel, { DEFAULT_SETTINGS, type UserSettings } from "./chat/SettingsPanel";
 import { useToast } from "@/hooks/use-toast";
 
 interface Message extends ChatMsg {
   id: string;
   imageUrl?: string;
+  thinking?: string;
+  isStreaming?: boolean;
+  files?: { name: string; type: string; previewUrl?: string }[];
 }
 
 const ModernChat: React.FC = () => {
@@ -29,6 +35,12 @@ const ModernChat: React.FC = () => {
   const [codeCanvasContent, setCodeCanvasContent] = useState<string | null>(null);
   const [writingCanvasContent, setWritingCanvasContent] = useState<string | null>(null);
   const [isDark, setIsDark] = useState(true);
+  const [uploadedFiles, setUploadedFiles] = useState<UploadedFile[]>([]);
+  const [voiceChatOpen, setVoiceChatOpen] = useState(false);
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  const [settings, setSettings] = useState<UserSettings>(() => {
+    try { return { ...DEFAULT_SETTINGS, ...JSON.parse(localStorage.getItem("mahmudgpt-settings") || "{}") }; } catch { return DEFAULT_SETTINGS; }
+  });
 
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const scrollContainerRef = useRef<HTMLDivElement>(null);
@@ -36,10 +48,12 @@ const ModernChat: React.FC = () => {
   const recognitionRef = useRef<SpeechRecognition | null>(null);
   const { toast } = useToast();
 
-  // Init dark mode
-  useEffect(() => {
-    document.documentElement.classList.add("dark");
-  }, []);
+  useEffect(() => { document.documentElement.classList.add("dark"); }, []);
+
+  const saveSettings = (s: UserSettings) => {
+    setSettings(s);
+    localStorage.setItem("mahmudgpt-settings", JSON.stringify(s));
+  };
 
   const toggleTheme = () => {
     setIsDark(!isDark);
@@ -62,10 +76,7 @@ const ModernChat: React.FC = () => {
   useEffect(() => {
     const el = scrollContainerRef.current;
     if (!el) return;
-    const onScroll = () => {
-      const isNearBottom = el.scrollHeight - el.scrollTop - el.clientHeight < 100;
-      setShowScrollBtn(!isNearBottom);
-    };
+    const onScroll = () => setShowScrollBtn(el.scrollHeight - el.scrollTop - el.clientHeight > 100);
     el.addEventListener("scroll", onScroll);
     return () => el.removeEventListener("scroll", onScroll);
   }, []);
@@ -74,29 +85,34 @@ const ModernChat: React.FC = () => {
     const text = input.trim();
     if (!text || isLoading) return;
 
-    const userMsg: Message = { id: crypto.randomUUID(), role: "user", content: text };
+    // Prepare file data
+    const fileDataPromises = uploadedFiles.map(async (f) => ({
+      name: f.file.name,
+      type: f.file.type,
+      base64: await fileToBase64(f.file),
+    }));
+    const fileData = uploadedFiles.length > 0 ? await Promise.all(fileDataPromises) : undefined;
+
+    const userMsg: Message = {
+      id: crypto.randomUUID(), role: "user", content: text,
+      files: uploadedFiles.map(f => ({ name: f.file.name, type: f.file.type, previewUrl: f.previewUrl })),
+    };
     setMessages(prev => [...prev, userMsg]);
     setInput("");
+    setUploadedFiles([]);
     setIsLoading(true);
     if (textareaRef.current) textareaRef.current.style.height = "auto";
 
-    // Update conversations
     if (!activeConvId) {
       const newConv: Conversation = { id: crypto.randomUUID(), title: text.slice(0, 40), createdAt: new Date() };
       setConversations(prev => [newConv, ...prev]);
       setActiveConvId(newConv.id);
     }
 
-    // Handle image mode
     if (activeMode === "image") {
       try {
         const imageUrl = await generateImage(text);
-        setMessages(prev => [...prev, {
-          id: crypto.randomUUID(),
-          role: "assistant",
-          content: `Here's your generated image for: "${text}"`,
-          imageUrl,
-        }]);
+        setMessages(prev => [...prev, { id: crypto.randomUUID(), role: "assistant", content: `Here's your generated image for: "${text}"`, imageUrl }]);
       } catch (e: any) {
         toast({ title: "Image Error", description: e.message, variant: "destructive" });
       }
@@ -105,6 +121,7 @@ const ModernChat: React.FC = () => {
     }
 
     let assistantContent = "";
+    let thinkingContent = "";
     const assistantId = crypto.randomUUID();
     const chatHistory: ChatMsg[] = [...messages, userMsg].map(m => ({ role: m.role, content: m.content }));
 
@@ -112,17 +129,43 @@ const ModernChat: React.FC = () => {
       await streamChat({
         messages: chatHistory,
         mode: activeMode,
+        fileData,
+        onThinking: (chunk) => {
+          if (!settings.showThinking) return;
+          thinkingContent += chunk;
+          setMessages(prev => {
+            const exists = prev.find(m => m.id === assistantId);
+            if (exists) return prev.map(m => m.id === assistantId ? { ...m, thinking: thinkingContent, isStreaming: true } : m);
+            return [...prev, { id: assistantId, role: "assistant", content: "", thinking: thinkingContent, isStreaming: true }];
+          });
+        },
         onDelta: (chunk) => {
           assistantContent += chunk;
           setMessages(prev => {
-            const last = prev[prev.length - 1];
-            if (last?.id === assistantId) {
-              return prev.map(m => m.id === assistantId ? { ...m, content: assistantContent } : m);
-            }
-            return [...prev, { id: assistantId, role: "assistant", content: assistantContent }];
+            const exists = prev.find(m => m.id === assistantId);
+            if (exists) return prev.map(m => m.id === assistantId ? { ...m, content: assistantContent, isStreaming: true } : m);
+            return [...prev, { id: assistantId, role: "assistant", content: assistantContent, isStreaming: true }];
           });
+
+          // Auto-open canvas
+          if (activeMode === "codex" && assistantContent.includes("```") && !codeCanvasContent) {
+            setCodeCanvasContent(assistantContent);
+          }
+          if (activeMode === "writer" && assistantContent.length > 200 && !writingCanvasContent) {
+            setWritingCanvasContent(assistantContent);
+          }
         },
-        onDone: () => setIsLoading(false),
+        onDone: () => {
+          setIsLoading(false);
+          setMessages(prev => prev.map(m => m.id === assistantId ? { ...m, isStreaming: false } : m));
+          // Update canvas content
+          if (codeCanvasContent && assistantContent.includes("```")) setCodeCanvasContent(assistantContent);
+          if (writingCanvasContent) setWritingCanvasContent(assistantContent);
+          // Auto TTS
+          if (settings.autoTTS && assistantContent) {
+            speakWithElevenLabs(assistantContent.slice(0, 2000), settings.voiceId).catch(() => speak(assistantContent));
+          }
+        },
         onError: (err) => {
           toast({ title: "Error", description: err, variant: "destructive" });
           setIsLoading(false);
@@ -139,39 +182,36 @@ const ModernChat: React.FC = () => {
     if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); send(); }
   };
 
-  const handleNewChat = () => {
-    setMessages([]);
-    setActiveConvId(null);
-    stopSpeaking();
-  };
-
-  const handleDeleteConv = (id: string) => {
-    setConversations(prev => prev.filter(c => c.id !== id));
-    if (activeConvId === id) handleNewChat();
-  };
+  const handleNewChat = () => { setMessages([]); setActiveConvId(null); stopSpeaking(); setCodeCanvasContent(null); setWritingCanvasContent(null); };
+  const handleDeleteConv = (id: string) => { setConversations(prev => prev.filter(c => c.id !== id)); if (activeConvId === id) handleNewChat(); };
 
   const toggleListening = () => {
-    if (isListening) {
-      recognitionRef.current?.stop();
-      setIsListening(false);
-    } else {
-      if (!("webkitSpeechRecognition" in window || "SpeechRecognition" in window)) {
-        toast({ title: "Not supported", description: "Speech recognition is not available.", variant: "destructive" });
-        return;
-      }
-      const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-      recognitionRef.current = new SR();
-      recognitionRef.current.continuous = false;
-      recognitionRef.current.interimResults = false;
-      recognitionRef.current.onresult = (e) => { setInput(prev => prev + e.results[0][0].transcript); setIsListening(false); };
-      recognitionRef.current.onerror = () => setIsListening(false);
-      recognitionRef.current.onend = () => setIsListening(false);
-      recognitionRef.current.start();
-      setIsListening(true);
+    if (isListening) { recognitionRef.current?.stop(); setIsListening(false); return; }
+    if (!("webkitSpeechRecognition" in window || "SpeechRecognition" in window)) {
+      toast({ title: "Not supported", description: "Speech recognition is not available.", variant: "destructive" }); return;
     }
+    const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+    recognitionRef.current = new SR();
+    recognitionRef.current.continuous = false;
+    recognitionRef.current.interimResults = false;
+    recognitionRef.current.onresult = (e) => { setInput(prev => prev + e.results[0][0].transcript); setIsListening(false); };
+    recognitionRef.current.onerror = () => setIsListening(false);
+    recognitionRef.current.onend = () => setIsListening(false);
+    recognitionRef.current.start();
+    setIsListening(true);
   };
 
-  const handleSpeak = (text: string) => { isSpeaking() ? stopSpeaking() : speak(text); };
+  const handleSpeak = (text: string) => {
+    if (isSpeaking()) { stopSpeaking(); return; }
+    speakWithElevenLabs(text.slice(0, 2000), settings.voiceId).catch(() => speak(text));
+  };
+
+  const handleVoiceSpeak = async (text: string, voiceId: string) => {
+    // Send as message and get response
+    setInput(text);
+    setVoiceChatOpen(false);
+    setTimeout(() => send(), 100);
+  };
 
   const handleAutoDebug = (code: string) => {
     setInput(`Please debug this code and fix any issues:\n\n${code}`);
@@ -181,34 +221,39 @@ const ModernChat: React.FC = () => {
   };
 
   const showCanvas = codeCanvasContent !== null || writingCanvasContent !== null;
+  const fontSize = settings.fontSize === "sm" ? "text-xs" : settings.fontSize === "lg" ? "text-base" : "text-sm";
 
   return (
-    <div className="flex h-dvh bg-background">
+    <div className="flex h-dvh bg-background overflow-hidden">
       <ChatSidebar
-        conversations={conversations}
-        activeId={activeConvId}
-        onSelect={setActiveConvId}
-        onNew={handleNewChat}
-        onDelete={handleDeleteConv}
-        isOpen={sidebarOpen}
-        onClose={() => setSidebarOpen(false)}
+        conversations={conversations} activeId={activeConvId}
+        onSelect={setActiveConvId} onNew={handleNewChat} onDelete={handleDeleteConv}
+        isOpen={sidebarOpen} onClose={() => setSidebarOpen(false)}
       />
 
       <div className={cn("flex-1 flex flex-col min-w-0", showCanvas && "hidden md:flex")}>
         {/* Header */}
-        <header className="flex items-center justify-between px-4 py-3 border-b border-border bg-card/80 backdrop-blur-sm sticky top-0 z-10">
+        <header className="flex items-center justify-between px-4 py-2.5 border-b border-border bg-card/80 backdrop-blur-sm sticky top-0 z-10">
           <div className="flex items-center gap-2">
             <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => setSidebarOpen(!sidebarOpen)}>
               <Menu className="h-4 w-4" />
             </Button>
-            <div className="h-8 w-8 rounded-lg bg-primary flex items-center justify-center glow-border">
+            <div className="h-8 w-8 rounded-lg bg-primary flex items-center justify-center glow-border animate-logo-pulse">
               <span className="text-primary-foreground font-bold text-sm">M</span>
             </div>
-            <h1 className="text-lg font-semibold font-['Space_Grotesk']">MahmudGPT</h1>
+            <h1 className="text-lg font-semibold font-['Space_Grotesk'] gradient-text">MahmudGPT</h1>
           </div>
-          <Button variant="ghost" size="icon" onClick={toggleTheme} className="h-8 w-8">
-            {isDark ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
-          </Button>
+          <div className="flex items-center gap-1">
+            <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => setVoiceChatOpen(true)} title="Voice Chat">
+              <Phone className="h-4 w-4" />
+            </Button>
+            <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => setSettingsOpen(true)} title="Settings">
+              <Settings2 className="h-4 w-4" />
+            </Button>
+            <Button variant="ghost" size="icon" onClick={toggleTheme} className="h-8 w-8">
+              {isDark ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
+            </Button>
+          </div>
         </header>
 
         {/* Mode selector */}
@@ -224,40 +269,30 @@ const ModernChat: React.FC = () => {
                 <span className="text-4xl font-bold text-primary font-['Space_Grotesk']">M</span>
               </div>
               <div>
-                <h2 className="text-2xl font-bold mb-2 font-['Space_Grotesk']">How can I help you today?</h2>
+                <h2 className="text-2xl font-bold mb-2 font-['Space_Grotesk'] gradient-text">How can I help you today?</h2>
                 <p className="text-muted-foreground text-sm max-w-md">
                   Choose a mode above and ask me anything — coding, research, analysis, creative writing, or image generation.
                 </p>
               </div>
               <div className="grid grid-cols-2 gap-2 max-w-md w-full">
-                {[
-                  "Write a Python web scraper",
-                  "Explain quantum computing",
-                  "Generate a sunset image",
-                  "Analyze pros & cons of React vs Vue",
-                ].map((suggestion) => (
-                  <button
-                    key={suggestion}
-                    onClick={() => setInput(suggestion)}
-                    className="text-left text-xs p-3 rounded-xl border border-border hover:border-primary/50 hover:bg-accent/50 transition-all text-muted-foreground hover:text-foreground"
-                  >
-                    {suggestion}
+                {["Write a Python web scraper", "Explain quantum computing", "Generate a sunset image", "Analyze React vs Vue"].map((s) => (
+                  <button key={s} onClick={() => setInput(s)} className="text-left text-xs p-3 rounded-xl border border-border hover:border-primary/50 hover:bg-accent/50 transition-all text-muted-foreground hover:text-foreground suggestion-card">
+                    {s}
                   </button>
                 ))}
               </div>
             </div>
           ) : (
-            <div>
+            <div className={fontSize}>
               {messages.map(msg => (
                 <MessageBubble
-                  key={msg.id}
-                  message={msg}
+                  key={msg.id} message={msg}
                   onSpeak={handleSpeak}
                   onOpenCodeCanvas={setCodeCanvasContent}
                   onOpenWritingCanvas={setWritingCanvasContent}
                 />
               ))}
-              {isLoading && !messages.find(m => m.role === "assistant" && m.id === messages[messages.length - 1]?.id) && (
+              {isLoading && !messages.find(m => m.role === "assistant" && m.isStreaming) && (
                 <div className="px-4 py-6 flex justify-center">
                   <div className="typing-indicator"><span /><span /><span /></div>
                 </div>
@@ -278,7 +313,16 @@ const ModernChat: React.FC = () => {
         {/* Input */}
         <div className="border-t border-border bg-card/80 backdrop-blur-sm p-3 md:p-4">
           <div className="max-w-3xl mx-auto">
-            <div className="flex items-end gap-2 bg-accent/50 rounded-2xl border border-border px-3 py-2 glow-border">
+            {/* File previews */}
+            {uploadedFiles.length > 0 && (
+              <div className="mb-2">
+                <FileUpload files={uploadedFiles} onFilesChange={setUploadedFiles} />
+              </div>
+            )}
+            <div className="flex items-end gap-2 bg-accent/50 rounded-2xl border border-border px-3 py-2 glow-border input-glow">
+              {uploadedFiles.length === 0 && (
+                <FileUpload files={uploadedFiles} onFilesChange={setUploadedFiles} />
+              )}
               <textarea
                 ref={textareaRef}
                 value={input}
@@ -289,45 +333,30 @@ const ModernChat: React.FC = () => {
                 className="flex-1 bg-transparent border-none outline-none resize-none text-sm md:text-base py-1.5 placeholder:text-muted-foreground max-h-[200px]"
               />
               <div className="flex items-center gap-1 pb-0.5">
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  className={cn("h-8 w-8 rounded-full", isListening && "text-destructive bg-destructive/10")}
-                  onClick={toggleListening}
-                >
+                <Button variant="ghost" size="icon" className={cn("h-8 w-8 rounded-full", isListening && "text-destructive bg-destructive/10 animate-pulse")} onClick={toggleListening}>
                   {isListening ? <MicOff className="h-4 w-4" /> : <Mic className="h-4 w-4" />}
                 </Button>
-                <Button
-                  size="icon"
-                  className="h-8 w-8 rounded-full"
-                  onClick={send}
-                  disabled={!input.trim() || isLoading}
-                >
+                <Button size="icon" className={cn("h-8 w-8 rounded-full send-button", input.trim() && "send-button-active")} onClick={send} disabled={!input.trim() || isLoading}>
                   <Send className="h-4 w-4" />
                 </Button>
               </div>
             </div>
-            <p className="text-[10px] text-muted-foreground text-center mt-2">
-              MahmudGPT can make mistakes. Consider checking important information.
-            </p>
+            <p className="text-[10px] text-muted-foreground text-center mt-2">MahmudGPT can make mistakes. Consider checking important information.</p>
           </div>
         </div>
       </div>
 
       {/* Canvas panels */}
       {codeCanvasContent !== null && (
-        <CodeCanvas
-          content={codeCanvasContent}
-          onClose={() => setCodeCanvasContent(null)}
-          onAutoDebug={handleAutoDebug}
-        />
+        <CodeCanvas content={codeCanvasContent} onClose={() => setCodeCanvasContent(null)} onAutoDebug={handleAutoDebug} />
       )}
       {writingCanvasContent !== null && (
-        <WritingCanvas
-          initialContent={writingCanvasContent}
-          onClose={() => setWritingCanvasContent(null)}
-        />
+        <WritingCanvas initialContent={writingCanvasContent} onClose={() => setWritingCanvasContent(null)} />
       )}
+
+      {/* Overlays */}
+      <VoiceChat onSpeakText={handleVoiceSpeak} isOpen={voiceChatOpen} onClose={() => setVoiceChatOpen(false)} />
+      <SettingsPanel isOpen={settingsOpen} onClose={() => setSettingsOpen(false)} settings={settings} onSave={saveSettings} />
     </div>
   );
 };
