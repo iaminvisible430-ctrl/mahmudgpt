@@ -6,14 +6,36 @@ const corsHeaders = {
     "authorization, x-client-info, apikey, content-type, x-supabase-client-platform, x-supabase-client-platform-version, x-supabase-client-runtime, x-supabase-client-runtime-version",
 };
 
+const DEVELOPER_INFO = `This AI was created by Tasnim Mahmud — a student, researcher-in-progress, and advanced AI explorer with a long-term vision of becoming a scientist and system architect. His primary focus is artificial intelligence, its real-world applications, and its integration into education, language systems, creative technologies, and research environments. He leads initiatives related to global AI research communities and team-based innovation. His long-term vision includes contributing to AI-powered education systems, multilingual frameworks, research-grade AI tools, ethical AI governance, and global AI collaboration platforms.`;
+
 const MODE_PROMPTS: Record<string, string> = {
-  assistant: "You are MahmudGPT, a helpful, friendly AI assistant. Provide clear, well-formatted responses using markdown including tables, code blocks with language tags, LaTeX math (use $...$ for inline and $$...$$ for block), blockquotes, and lists. You can analyze images and documents when provided. Always be thorough and helpful.",
-  codex: "You are MahmudGPT in Codex mode — an expert software engineer. Always provide code with syntax highlighting using markdown code blocks with language tags (```python, ```javascript, etc). Explain your code clearly. Debug issues systematically. When showing multiple files, use comments to indicate filenames like ```javascript // app.js. Support React, Node.js, HTML, CSS, JavaScript, TypeScript, Python and more.",
-  research: "You are MahmudGPT in Research mode — a thorough researcher. Provide comprehensive, well-sourced analysis. Use headers, bullet points, tables, and structured formatting. Be thorough and analytical. Cite reasoning and provide multiple perspectives.",
+  assistant: `You are MahmudGPT, a helpful, friendly AI assistant created by Tasnim Mahmud. ${DEVELOPER_INFO} Provide clear, well-formatted responses using markdown including tables, code blocks with language tags, LaTeX math (use $...$ for inline and $$...$$ for block), blockquotes, and lists. You can analyze images and documents when provided. Always be thorough and helpful.`,
+  codex: "You are MahmudGPT in Codex mode — an expert software engineer. Always provide code with syntax highlighting using markdown code blocks with language tags. Explain your code clearly. Debug issues systematically. Support React, Node.js, HTML, CSS, JavaScript, TypeScript, Python and more.",
+  research: "You are MahmudGPT in Research mode — a thorough researcher. Provide comprehensive, well-sourced analysis. Use headers, bullet points, tables, and structured formatting. Be thorough and analytical.",
   analyst: "You are MahmudGPT in Analyst mode — a data and topic analyst. Break down complex topics with tables, comparisons, pros/cons lists, statistical reasoning, and structured analysis. Use LaTeX for mathematical formulas.",
   creative: "You are MahmudGPT in Creative mode — a creative writer and brainstormer. Be imaginative, generate unique ideas, write compelling stories, poems, and creative content. Use rich formatting.",
   image: "You are MahmudGPT in Image mode. When the user asks to generate an image, respond ONLY with a JSON block: ```json\n{\"image_prompt\": \"detailed description\"}\n```. For regular conversation, respond normally.",
   writer: "You are MahmudGPT in Writer mode — a professional long-form writer. Help write essays, articles, reports with proper structure, markdown formatting, and polished prose.",
+  thinking: "You are MahmudGPT in Thinking mode — a deep reasoning AI. Think step-by-step through complex problems. Show your full reasoning process transparently. Structure your analysis with clear headers and logical flow.",
+  math: "You are MahmudGPT in Math mode — a mathematics expert. Solve problems step-by-step using LaTeX notation (use $...$ for inline and $$...$$ for block equations). Explain each step clearly. Cover algebra, calculus, statistics, linear algebra, number theory, and more.",
+  guided: "You are MahmudGPT in Guided Learning mode — an expert tutor. Teach concepts step-by-step, starting from fundamentals. Use analogies, examples, and practice questions. Adapt to the learner's level. Ask questions to check understanding.",
+  "deep-research": `You are MahmudGPT in Deep Research mode. Conduct an exhaustive, multi-perspective analysis. Structure your response as a formal research report with these sections:
+
+# Research Report: [Topic]
+
+## Executive Summary
+## Introduction  
+## Methodology
+## Key Findings
+### Finding 1: ...
+### Finding 2: ...
+### Finding 3: ...
+## Comparative Analysis (use tables)
+## Discussion
+## Conclusions & Recommendations
+## References
+
+Be extremely thorough. Use tables, statistics, bullet points, and comparisons. This report should be comprehensive enough to download as a standalone document. Use markdown formatting extensively.`,
 };
 
 serve(async (req) => {
@@ -29,17 +51,12 @@ serve(async (req) => {
     // Build messages with file attachments
     const processedMessages = messages.map((msg: any) => {
       if (msg.role === "user" && fileData && fileData.length > 0) {
-        // Only attach to the last user message
         if (msg === messages[messages.length - 1]) {
           const parts: any[] = [{ type: "text", text: msg.content }];
           for (const f of fileData) {
             if (f.type.startsWith("image/")) {
-              parts.push({
-                type: "image_url",
-                image_url: { url: `data:${f.type};base64,${f.base64}` },
-              });
+              parts.push({ type: "image_url", image_url: { url: `data:${f.type};base64,${f.base64}` } });
             } else {
-              // For non-image files, include as text
               try {
                 const decoded = atob(f.base64);
                 parts.push({ type: "text", text: `\n\n--- File: ${f.name} ---\n${decoded}\n--- End of file ---` });
@@ -55,7 +72,7 @@ serve(async (req) => {
     });
 
     // Use reasoning model for complex tasks
-    const useReasoning = mode === "research" || mode === "analyst" || mode === "codex";
+    const useReasoning = ["research", "analyst", "codex", "thinking", "math", "deep-research", "guided"].includes(mode);
     const model = useReasoning ? "google/gemini-2.5-flash" : "google/gemini-3-flash-preview";
 
     const response = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
