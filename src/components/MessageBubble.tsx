@@ -4,6 +4,7 @@ import { cn } from "@/lib/utils";
 import MarkdownRenderer from "./chat/MarkdownRenderer";
 import ImageDisplay from "./chat/ImageDisplay";
 import ThinkingBlock from "./chat/ThinkingBlock";
+import mahmudProfile from "@/assets/mahmud-profile.jpg";
 import type { ChatMessage } from "@/services/chatService";
 
 interface Props {
@@ -25,14 +26,16 @@ const MessageBubble: React.FC<Props> = ({ message, onSpeak, onOpenCodeCanvas, on
   const [copied, setCopied] = useState(false);
   const [displayedContent, setDisplayedContent] = useState("");
   const contentRef = useRef(message.content);
+  const isDeveloperProfile = message.content.includes("[DEVELOPER_PROFILE_START]");
 
   useEffect(() => {
     if (isUser) { setDisplayedContent(message.content); return; }
+    const cleanContent = message.content.replace(/\[DEVELOPER_PROFILE_START\]|\[DEVELOPER_PROFILE_END\]/g, "");
     if (message.isStreaming) {
-      setDisplayedContent(message.content);
+      setDisplayedContent(cleanContent);
     } else if (contentRef.current !== message.content) {
       contentRef.current = message.content;
-      setDisplayedContent(message.content);
+      setDisplayedContent(cleanContent);
     }
   }, [message.content, message.isStreaming, isUser]);
 
@@ -77,6 +80,12 @@ const MessageBubble: React.FC<Props> = ({ message, onSpeak, onOpenCodeCanvas, on
 
           {!isUser && message.thinking && (
             <ThinkingBlock thinking={message.thinking} isStreaming={message.isStreaming} />
+          )}
+
+          {isDeveloperProfile && !isUser && (
+            <div className="flex flex-col items-center gap-4 my-4">
+              <img src={mahmudProfile} alt="Tasnim Mahmud" className="h-40 w-40 rounded-full ring-2 ring-primary/50 object-cover" />
+            </div>
           )}
 
           {message.imageUrl && <ImageDisplay imageUrl={message.imageUrl} prompt={message.content} />}

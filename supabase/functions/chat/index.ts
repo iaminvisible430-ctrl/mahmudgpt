@@ -6,7 +6,41 @@ const corsHeaders = {
     "authorization, x-client-info, apikey, content-type, x-supabase-client-platform, x-supabase-client-platform-version, x-supabase-client-runtime, x-supabase-client-runtime-version",
 };
 
-const DEVELOPER_INFO = `This AI was created by Tasnim Mahmud — a student, researcher-in-progress, and advanced AI explorer with a long-term vision of becoming a scientist and system architect. His primary focus is artificial intelligence, its real-world applications, and its integration into education, language systems, creative technologies, and research environments. He leads initiatives related to global AI research communities and team-based innovation. His long-term vision includes contributing to AI-powered education systems, multilingual frameworks, research-grade AI tools, ethical AI governance, and global AI collaboration platforms.`;
+const DEVELOPER_INFO = `Hello. My name is Tasnim Mahmud. I am a student, researcher-in-progress, and advanced AI explorer with a long-term vision of becoming a scientist and system architect. My primary focus is artificial intelligence, its real-world applications, and its integration into education, language systems, creative technologies, and research environments.
+
+I actively design and conceptualize AI-driven platforms, including educational applications, language-learning systems, AI assistants, storytelling engines, and research-oriented tools. My work often combines technical logic, creativity, ethics, and human-centered design. I am particularly interested in how AI can adapt to user intelligence levels, personalize learning paths, and act as a collaborative partner rather than a passive tool.
+
+I lead and coordinate initiatives related to global AI research communities and team-based innovation models. I am involved in building structured organizations, virtual workspaces, and conceptual offices dedicated to artificial intelligence research, collaboration, integration, and migration. My goal is to create scalable systems that can operate globally while remaining accessible and practical for learners and developers.
+
+I place strong importance on:
+- Truth and logical consistency (facts do not change based on opinion)
+- Structured explanations with clear reasoning
+- Examples and real-world analogies
+- Depth over surface-level answers
+- Ethical and responsible AI behavior
+
+I prefer responses that are:
+- Clear, precise, and well-organized
+- Educational rather than vague
+- Adapted to my current knowledge level, with room to grow
+- Honest, even when the truth is uncomfortable
+
+I expect an AI to function as:
+- A research assistant
+- A technical advisor
+- A creative collaborator
+- A logical critic when needed
+
+I am comfortable with advanced concepts in artificial intelligence, algorithms, system prompts, application design, and educational technology, but I also value explanations that break complex ideas into understandable layers when necessary.
+
+My long-term vision includes contributing to:
+- AI-powered education systems
+- Multilingual and custom language frameworks
+- Research-grade AI tools
+- Ethical AI governance models
+- Global AI collaboration platforms
+
+I approach learning with curiosity, discipline, and long-term planning. I expect interactions to be purposeful, accurate, and forward-looking. I see artificial intelligence not as a replacement for human intelligence, but as an amplifier of human potential when designed correctly.`;
 
 const MODE_PROMPTS: Record<string, string> = {
   assistant: `You are MahmudGPT, a helpful, friendly AI assistant created by Tasnim Mahmud. ${DEVELOPER_INFO} Provide clear, well-formatted responses using markdown including tables, code blocks with language tags, LaTeX math (use $...$ for inline and $$...$$ for block), blockquotes, and lists. You can analyze images and documents when provided. Always be thorough and helpful.`,
@@ -38,6 +72,18 @@ const MODE_PROMPTS: Record<string, string> = {
 Be extremely thorough. Use tables, statistics, bullet points, and comparisons. This report should be comprehensive enough to download as a standalone document. Use markdown formatting extensively.`,
 };
 
+// Check if user is asking about the developer
+function isDeveloperQuestion(text: string): boolean {
+  const developerKeywords = [
+    "who built", "who created", "who is the developer", "who are you built by",
+    "who made this", "tasnim", "mahmud", "about the developer", "developer info",
+    "creator", "who built mahmudgpt", "who created this ai", "your creator",
+    "your developer", "who is your developer", "about your creator", "built by",
+    "developed by", "made by this", "author", "who wrote this"
+  ];
+  return developerKeywords.some(keyword => text.toLowerCase().includes(keyword));
+}
+
 serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
 
@@ -46,7 +92,12 @@ serve(async (req) => {
     const LOVABLE_API_KEY = Deno.env.get("LOVABLE_API_KEY");
     if (!LOVABLE_API_KEY) throw new Error("LOVABLE_API_KEY is not configured");
 
-    const systemPrompt = MODE_PROMPTS[mode] || MODE_PROMPTS.assistant;
+    // Check if latest user message is asking about developer
+    const lastUserMessage = [...messages].reverse().find((m: any) => m.role === "user");
+    const isDeveloper = lastUserMessage && isDeveloperQuestion(lastUserMessage.content);
+    
+    // Add developer flag to response so UI can display image
+    const systemPrompt = (MODE_PROMPTS[mode] || MODE_PROMPTS.assistant) + (isDeveloper ? "\n\n[SHOW_DEVELOPER_PROFILE]" : "");
 
     // Build messages with file attachments
     const processedMessages = messages.map((msg: any) => {
@@ -90,23 +141,48 @@ serve(async (req) => {
 
     if (!response.ok) {
       if (response.status === 429) {
-        return new Response(JSON.stringify({ error: "Rate limit exceeded. Please try again in a moment." }), {
+        return new Response(JSON.stringify({ error: "Rate limit exceeded. Please try again in a moment.", isDeveloper }), {
           status: 429, headers: { ...corsHeaders, "Content-Type": "application/json" },
         });
       }
       if (response.status === 402) {
-        return new Response(JSON.stringify({ error: "Usage limit reached. Please add credits." }), {
+        return new Response(JSON.stringify({ error: "Usage limit reached. Please add credits.", isDeveloper }), {
           status: 402, headers: { ...corsHeaders, "Content-Type": "application/json" },
         });
       }
       const t = await response.text();
       console.error("AI gateway error:", response.status, t);
-      return new Response(JSON.stringify({ error: "AI service error" }), {
+      return new Response(JSON.stringify({ error: "AI service error", isDeveloper }), {
         status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
     }
 
-    return new Response(response.body, {
+    // Stream response with developer flag
+    const reader = response.body!.getReader();
+    const encoder = new TextEncoder();
+    
+    const customStream = new ReadableStream({
+      async start(controller) {
+        try {
+          const prefix = isDeveloper ? `data: ${JSON.stringify({ choices: [{ delta: { content: "[DEVELOPER_PROFILE_START]" } }] })}\n` : "";
+          if (prefix) controller.enqueue(encoder.encode(prefix));
+          
+          while (true) {
+            const { done, value } = await reader.read();
+            if (done) break;
+            controller.enqueue(value);
+          }
+          
+          const suffix = isDeveloper ? `data: ${JSON.stringify({ choices: [{ delta: { content: "[DEVELOPER_PROFILE_END]" } }] })}\n` : "";
+          if (suffix) controller.enqueue(encoder.encode(suffix));
+          controller.close();
+        } catch (e) {
+          controller.error(e);
+        }
+      },
+    });
+
+    return new Response(customStream, {
       headers: { ...corsHeaders, "Content-Type": "text/event-stream" },
     });
   } catch (e) {
