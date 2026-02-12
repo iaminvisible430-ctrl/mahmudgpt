@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from "react";
-import { Copy, Check, Volume2, User, Bot, Code, Pencil } from "lucide-react";
+import { Copy, Check, Volume2, User, Bot, Code, Pencil, Download } from "lucide-react";
 import { cn } from "@/lib/utils";
 import MarkdownRenderer from "./chat/MarkdownRenderer";
 import ImageDisplay from "./chat/ImageDisplay";
@@ -17,19 +17,17 @@ interface Props {
   onSpeak?: (text: string) => void;
   onOpenCodeCanvas?: (content: string) => void;
   onOpenWritingCanvas?: (content: string) => void;
+  onDownloadReport?: (content: string) => void;
 }
 
-const MessageBubble: React.FC<Props> = ({ message, onSpeak, onOpenCodeCanvas, onOpenWritingCanvas }) => {
+const MessageBubble: React.FC<Props> = ({ message, onSpeak, onOpenCodeCanvas, onOpenWritingCanvas, onDownloadReport }) => {
   const isUser = message.role === "user";
   const [copied, setCopied] = useState(false);
   const [displayedContent, setDisplayedContent] = useState("");
   const contentRef = useRef(message.content);
-  const typewriterRef = useRef<number | null>(null);
 
-  // Typewriter effect for assistant messages
   useEffect(() => {
     if (isUser) { setDisplayedContent(message.content); return; }
-
     if (message.isStreaming) {
       setDisplayedContent(message.content);
     } else if (contentRef.current !== message.content) {
@@ -48,37 +46,35 @@ const MessageBubble: React.FC<Props> = ({ message, onSpeak, onOpenCodeCanvas, on
 
   return (
     <div className={cn(
-      "message-container group px-4 py-5 md:py-6 transition-colors",
+      "message-container group px-3 sm:px-4 py-4 sm:py-5 transition-colors",
       isUser ? "bg-[hsl(var(--chat-user-bg))]" : "bg-[hsl(var(--chat-assistant-bg))]"
     )}>
-      <div className="flex gap-3 max-w-3xl mx-auto">
+      <div className="flex gap-2.5 max-w-3xl mx-auto">
         <div className={cn(
-          "h-7 w-7 rounded-lg flex-shrink-0 flex items-center justify-center mt-0.5",
+          "h-6 w-6 sm:h-7 sm:w-7 rounded-lg flex-shrink-0 flex items-center justify-center mt-0.5",
           isUser ? "bg-primary" : "bg-primary/80",
           !isUser && message.isStreaming && "animate-pulse"
         )}>
-          {isUser ? <User className="h-4 w-4 text-primary-foreground" /> : <Bot className="h-4 w-4 text-primary-foreground" />}
+          {isUser ? <User className="h-3.5 w-3.5 text-primary-foreground" /> : <Bot className="h-3.5 w-3.5 text-primary-foreground" />}
         </div>
 
         <div className="flex-1 min-w-0">
-          <p className="text-xs font-semibold mb-1.5 text-muted-foreground">
+          <p className="text-[11px] font-semibold mb-1 text-muted-foreground">
             {isUser ? "You" : "MahmudGPT"}
             {!isUser && message.isStreaming && <span className="ml-2 streaming-dot">●</span>}
           </p>
 
-          {/* File attachments */}
           {message.files && message.files.length > 0 && (
-            <div className="flex flex-wrap gap-2 mb-2">
+            <div className="flex flex-wrap gap-1.5 mb-2">
               {message.files.map((f, i) => (
-                <div key={i} className="flex items-center gap-1.5 bg-accent/50 rounded-lg px-2 py-1 text-xs border border-border">
-                  {f.previewUrl ? <img src={f.previewUrl} alt="" className="h-6 w-6 rounded object-cover" /> : null}
-                  <span className="truncate max-w-[120px]">{f.name}</span>
+                <div key={i} className="flex items-center gap-1 bg-accent/50 rounded-lg px-2 py-1 text-[11px] border border-border">
+                  {f.previewUrl ? <img src={f.previewUrl} alt="" className="h-5 w-5 rounded object-cover" /> : null}
+                  <span className="truncate max-w-[100px]">{f.name}</span>
                 </div>
               ))}
             </div>
           )}
 
-          {/* Thinking block */}
           {!isUser && message.thinking && (
             <ThinkingBlock thinking={message.thinking} isStreaming={message.isStreaming} />
           )}
@@ -98,7 +94,7 @@ const MessageBubble: React.FC<Props> = ({ message, onSpeak, onOpenCodeCanvas, on
           )}
 
           {!isUser && message.content && !message.isStreaming && (
-            <div className="flex items-center gap-1 mt-2 opacity-0 group-hover:opacity-100 transition-opacity">
+            <div className="flex items-center gap-0.5 mt-2 opacity-0 group-hover:opacity-100 transition-opacity">
               <button onClick={handleCopy} className="p-1.5 rounded-md hover:bg-accent text-muted-foreground hover:text-foreground transition-colors" title="Copy">
                 {copied ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
               </button>
@@ -115,6 +111,11 @@ const MessageBubble: React.FC<Props> = ({ message, onSpeak, onOpenCodeCanvas, on
               {onOpenWritingCanvas && (
                 <button onClick={() => onOpenWritingCanvas(message.content)} className="p-1.5 rounded-md hover:bg-accent text-muted-foreground hover:text-foreground transition-colors" title="Open in Writing Canvas">
                   <Pencil className="h-3.5 w-3.5" />
+                </button>
+              )}
+              {onDownloadReport && (
+                <button onClick={() => onDownloadReport(message.content)} className="p-1.5 rounded-md hover:bg-accent text-muted-foreground hover:text-foreground transition-colors" title="Download Report">
+                  <Download className="h-3.5 w-3.5" />
                 </button>
               )}
             </div>

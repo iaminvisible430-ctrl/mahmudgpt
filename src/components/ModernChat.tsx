@@ -1,5 +1,5 @@
 import React, { useState, useRef, useEffect, useCallback } from "react";
-import { Send, Mic, MicOff, ArrowDown, Menu, Sun, Moon, Phone, Settings2 } from "lucide-react";
+import { Send, Mic, MicOff, ArrowDown, Menu, Sun, Moon, Phone, Settings2, Download } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { streamChat, generateImage, speakWithElevenLabs, fileToBase64, type ChatMessage as ChatMsg } from "@/services/chatService";
@@ -69,7 +69,7 @@ const ModernChat: React.FC = () => {
   useEffect(() => {
     if (textareaRef.current) {
       textareaRef.current.style.height = "auto";
-      textareaRef.current.style.height = Math.min(textareaRef.current.scrollHeight, 200) + "px";
+      textareaRef.current.style.height = Math.min(textareaRef.current.scrollHeight, 160) + "px";
     }
   }, [input]);
 
@@ -81,15 +81,19 @@ const ModernChat: React.FC = () => {
     return () => el.removeEventListener("scroll", onScroll);
   }, []);
 
+  const downloadReport = (content: string) => {
+    const blob = new Blob([content], { type: "text/markdown" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a"); a.href = url; a.download = "research-report.md"; a.click();
+    URL.revokeObjectURL(url);
+  };
+
   const send = async () => {
     const text = input.trim();
     if (!text || isLoading) return;
 
-    // Prepare file data
     const fileDataPromises = uploadedFiles.map(async (f) => ({
-      name: f.file.name,
-      type: f.file.type,
-      base64: await fileToBase64(f.file),
+      name: f.file.name, type: f.file.type, base64: await fileToBase64(f.file),
     }));
     const fileData = uploadedFiles.length > 0 ? await Promise.all(fileDataPromises) : undefined;
 
@@ -147,7 +151,6 @@ const ModernChat: React.FC = () => {
             return [...prev, { id: assistantId, role: "assistant", content: assistantContent, isStreaming: true }];
           });
 
-          // Auto-open canvas
           if (activeMode === "codex" && assistantContent.includes("```") && !codeCanvasContent) {
             setCodeCanvasContent(assistantContent);
           }
@@ -158,10 +161,8 @@ const ModernChat: React.FC = () => {
         onDone: () => {
           setIsLoading(false);
           setMessages(prev => prev.map(m => m.id === assistantId ? { ...m, isStreaming: false } : m));
-          // Update canvas content
           if (codeCanvasContent && assistantContent.includes("```")) setCodeCanvasContent(assistantContent);
           if (writingCanvasContent) setWritingCanvasContent(assistantContent);
-          // Auto TTS
           if (settings.autoTTS && assistantContent) {
             speakWithElevenLabs(assistantContent.slice(0, 2000), settings.voiceId).catch(() => speak(assistantContent));
           }
@@ -206,8 +207,7 @@ const ModernChat: React.FC = () => {
     speakWithElevenLabs(text.slice(0, 2000), settings.voiceId).catch(() => speak(text));
   };
 
-  const handleVoiceSpeak = async (text: string, voiceId: string) => {
-    // Send as message and get response
+  const handleVoiceSpeak = async (text: string) => {
     setInput(text);
     setVoiceChatOpen(false);
     setTimeout(() => send(), 100);
@@ -233,17 +233,18 @@ const ModernChat: React.FC = () => {
 
       <div className={cn("flex-1 flex flex-col min-w-0", showCanvas && "hidden md:flex")}>
         {/* Header */}
-        <header className="flex items-center justify-between px-4 py-2.5 border-b border-border bg-card/80 backdrop-blur-sm sticky top-0 z-10">
-          <div className="flex items-center gap-2">
+        <header className="flex items-center justify-between px-3 py-2 border-b border-border bg-card/80 backdrop-blur-sm sticky top-0 z-10">
+          <div className="flex items-center gap-1.5">
             <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => setSidebarOpen(!sidebarOpen)}>
               <Menu className="h-4 w-4" />
             </Button>
-            <div className="h-8 w-8 rounded-lg bg-primary flex items-center justify-center glow-border animate-logo-pulse">
-              <span className="text-primary-foreground font-bold text-sm">M</span>
+            <div className="h-7 w-7 rounded-lg bg-primary flex items-center justify-center glow-border animate-logo-pulse">
+              <span className="text-primary-foreground font-bold text-xs">M</span>
             </div>
-            <h1 className="text-lg font-semibold font-['Space_Grotesk'] gradient-text">MahmudGPT</h1>
+            <h1 className="text-base font-semibold font-['Space_Grotesk'] gradient-text hidden sm:block">MahmudGPT</h1>
           </div>
-          <div className="flex items-center gap-1">
+          <div className="flex items-center gap-0.5">
+            <ModeSelector activeMode={activeMode} onModeChange={setActiveMode} />
             <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => setVoiceChatOpen(true)} title="Voice Chat">
               <Phone className="h-4 w-4" />
             </Button>
@@ -256,27 +257,22 @@ const ModernChat: React.FC = () => {
           </div>
         </header>
 
-        {/* Mode selector */}
-        <div className="px-4 py-2 border-b border-border bg-card/50 backdrop-blur-sm">
-          <ModeSelector activeMode={activeMode} onModeChange={setActiveMode} />
-        </div>
-
         {/* Messages */}
         <div ref={scrollContainerRef} className="flex-1 overflow-y-auto message-list">
           {messages.length === 0 ? (
-            <div className="flex flex-col items-center justify-center h-full text-center px-4 gap-6">
-              <div className="h-20 w-20 rounded-2xl bg-primary/10 flex items-center justify-center glow-border shimmer-bg">
-                <span className="text-4xl font-bold text-primary font-['Space_Grotesk']">M</span>
+            <div className="flex flex-col items-center justify-center h-full text-center px-4 gap-4">
+              <div className="h-16 w-16 sm:h-20 sm:w-20 rounded-2xl bg-primary/10 flex items-center justify-center glow-border shimmer-bg">
+                <span className="text-3xl sm:text-4xl font-bold text-primary font-['Space_Grotesk']">M</span>
               </div>
               <div>
-                <h2 className="text-2xl font-bold mb-2 font-['Space_Grotesk'] gradient-text">How can I help you today?</h2>
-                <p className="text-muted-foreground text-sm max-w-md">
-                  Choose a mode above and ask me anything — coding, research, analysis, creative writing, or image generation.
+                <h2 className="text-xl sm:text-2xl font-bold mb-1.5 font-['Space_Grotesk'] gradient-text">How can I help you today?</h2>
+                <p className="text-muted-foreground text-xs sm:text-sm max-w-md">
+                  Select a mode and ask me anything.
                 </p>
               </div>
-              <div className="grid grid-cols-2 gap-2 max-w-md w-full">
-                {["Write a Python web scraper", "Explain quantum computing", "Generate a sunset image", "Analyze React vs Vue"].map((s) => (
-                  <button key={s} onClick={() => setInput(s)} className="text-left text-xs p-3 rounded-xl border border-border hover:border-primary/50 hover:bg-accent/50 transition-all text-muted-foreground hover:text-foreground suggestion-card">
+              <div className="grid grid-cols-2 gap-2 max-w-sm w-full">
+                {["Write a Python web scraper", "Explain quantum computing", "Solve ∫x²dx step-by-step", "Deep research on AI ethics"].map((s) => (
+                  <button key={s} onClick={() => setInput(s)} className="text-left text-[11px] sm:text-xs p-2.5 rounded-xl border border-border hover:border-primary/50 hover:bg-accent/50 transition-all text-muted-foreground hover:text-foreground suggestion-card">
                     {s}
                   </button>
                 ))}
@@ -290,6 +286,7 @@ const ModernChat: React.FC = () => {
                   onSpeak={handleSpeak}
                   onOpenCodeCanvas={setCodeCanvasContent}
                   onOpenWritingCanvas={setWritingCanvasContent}
+                  onDownloadReport={activeMode === "deep-research" ? downloadReport : undefined}
                 />
               ))}
               {isLoading && !messages.find(m => m.role === "assistant" && m.isStreaming) && (
@@ -303,7 +300,7 @@ const ModernChat: React.FC = () => {
         </div>
 
         {showScrollBtn && (
-          <div className="absolute bottom-32 left-1/2 -translate-x-1/2 z-10">
+          <div className="absolute bottom-28 left-1/2 -translate-x-1/2 z-10">
             <Button variant="secondary" size="icon" className="rounded-full shadow-lg h-8 w-8" onClick={scrollToBottom}>
               <ArrowDown className="h-4 w-4" />
             </Button>
@@ -311,15 +308,14 @@ const ModernChat: React.FC = () => {
         )}
 
         {/* Input */}
-        <div className="border-t border-border bg-card/80 backdrop-blur-sm p-3 md:p-4">
+        <div className="border-t border-border bg-card/80 backdrop-blur-sm p-2 sm:p-3">
           <div className="max-w-3xl mx-auto">
-            {/* File previews */}
             {uploadedFiles.length > 0 && (
               <div className="mb-2">
                 <FileUpload files={uploadedFiles} onFilesChange={setUploadedFiles} />
               </div>
             )}
-            <div className="flex items-end gap-2 bg-accent/50 rounded-2xl border border-border px-3 py-2 glow-border input-glow">
+            <div className="flex items-end gap-1.5 bg-accent/50 rounded-2xl border border-border px-2 sm:px-3 py-1.5 glow-border input-glow">
               {uploadedFiles.length === 0 && (
                 <FileUpload files={uploadedFiles} onFilesChange={setUploadedFiles} />
               )}
@@ -328,11 +324,11 @@ const ModernChat: React.FC = () => {
                 value={input}
                 onChange={e => setInput(e.target.value)}
                 onKeyDown={handleKeyDown}
-                placeholder={`Message MahmudGPT (${activeMode} mode)...`}
+                placeholder={`Message MahmudGPT...`}
                 rows={1}
-                className="flex-1 bg-transparent border-none outline-none resize-none text-sm md:text-base py-1.5 placeholder:text-muted-foreground max-h-[200px]"
+                className="flex-1 bg-transparent border-none outline-none resize-none text-sm py-1.5 placeholder:text-muted-foreground max-h-[160px]"
               />
-              <div className="flex items-center gap-1 pb-0.5">
+              <div className="flex items-center gap-0.5 pb-0.5">
                 <Button variant="ghost" size="icon" className={cn("h-8 w-8 rounded-full", isListening && "text-destructive bg-destructive/10 animate-pulse")} onClick={toggleListening}>
                   {isListening ? <MicOff className="h-4 w-4" /> : <Mic className="h-4 w-4" />}
                 </Button>
@@ -341,7 +337,7 @@ const ModernChat: React.FC = () => {
                 </Button>
               </div>
             </div>
-            <p className="text-[10px] text-muted-foreground text-center mt-2">MahmudGPT can make mistakes. Consider checking important information.</p>
+            <p className="text-[10px] text-muted-foreground text-center mt-1.5">MahmudGPT by Tasnim Mahmud</p>
           </div>
         </div>
       </div>
