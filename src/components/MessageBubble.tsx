@@ -1,15 +1,16 @@
 import React, { useState, useEffect, useRef } from "react";
-import { Copy, Check, Volume2, User, Bot, Code, Pencil, Download, Sparkles } from "lucide-react";
+import { Copy, Check, Volume2, User, Code, Pencil, Download, Sparkles } from "lucide-react";
 import { cn } from "@/lib/utils";
 import MarkdownRenderer from "./chat/MarkdownRenderer";
 import ImageDisplay from "./chat/ImageDisplay";
 import ThinkingBlock from "./chat/ThinkingBlock";
 import mahmudProfile from "@/assets/mahmud-profile.jpg";
-import type { ChatMessage } from "@/services/chatService";
 
 interface Props {
-  message: ChatMessage & {
+  message: {
     id: string;
+    role: "user" | "assistant";
+    content: string;
     imageUrl?: string;
     thinking?: string;
     isStreaming?: boolean;
@@ -49,37 +50,37 @@ const MessageBubble: React.FC<Props> = ({ message, onSpeak, onOpenCodeCanvas, on
 
   return (
     <div className={cn(
-      "message-container group px-3 sm:px-4 py-4 sm:py-5 transition-colors",
+      "message-container group px-2.5 sm:px-4 py-3 sm:py-5 transition-colors",
       isUser ? "bg-[hsl(var(--chat-user-bg))]" : "bg-[hsl(var(--chat-assistant-bg))]"
     )}>
-      <div className="flex gap-3 max-w-3xl mx-auto">
+      <div className="flex gap-2 sm:gap-3 max-w-3xl mx-auto">
         {/* Avatar */}
         <div className={cn(
-          "h-7 w-7 rounded-xl flex-shrink-0 flex items-center justify-center mt-0.5 transition-all",
+          "h-6 w-6 sm:h-7 sm:w-7 rounded-lg sm:rounded-xl flex-shrink-0 flex items-center justify-center mt-0.5 transition-all",
           isUser
             ? "bg-gradient-to-br from-primary/80 to-primary/40"
             : "bg-gradient-to-br from-primary to-primary/60",
-          !isUser && message.isStreaming && "animate-pulse rgb-border"
+          !isUser && message.isStreaming && "animate-pulse"
         )}>
           {isUser ? (
-            <User className="h-3.5 w-3.5 text-primary-foreground" />
+            <User className="h-3 w-3 sm:h-3.5 sm:w-3.5 text-primary-foreground" />
           ) : (
-            <Sparkles className="h-3.5 w-3.5 text-primary-foreground" />
+            <Sparkles className="h-3 w-3 sm:h-3.5 sm:w-3.5 text-primary-foreground" />
           )}
         </div>
 
         <div className="flex-1 min-w-0">
-          <p className="text-[11px] font-semibold mb-1.5 text-muted-foreground">
+          <p className="text-[10px] sm:text-[11px] font-semibold mb-1 sm:mb-1.5 text-muted-foreground">
             {isUser ? "You" : <span className="gradient-text">MahmudGPT</span>}
             {!isUser && message.isStreaming && <span className="ml-2 streaming-dot">●</span>}
           </p>
 
           {message.files && message.files.length > 0 && (
-            <div className="flex flex-wrap gap-1.5 mb-2">
+            <div className="flex flex-wrap gap-1 sm:gap-1.5 mb-1.5 sm:mb-2">
               {message.files.map((f, i) => (
-                <div key={i} className="flex items-center gap-1 bg-accent/30 rounded-lg px-2 py-1 text-[11px] border border-border/30 premium-card">
-                  {f.previewUrl ? <img src={f.previewUrl} alt="" className="h-5 w-5 rounded object-cover" /> : null}
-                  <span className="truncate max-w-[100px]">{f.name}</span>
+                <div key={i} className="flex items-center gap-1 bg-accent/30 rounded-lg px-1.5 sm:px-2 py-0.5 sm:py-1 text-[9px] sm:text-[11px] border border-border/30">
+                  {f.previewUrl ? <img src={f.previewUrl} alt="" className="h-4 w-4 sm:h-5 sm:w-5 rounded object-cover" /> : null}
+                  <span className="truncate max-w-[80px] sm:max-w-[100px]">{f.name}</span>
                 </div>
               ))}
             </div>
@@ -91,17 +92,17 @@ const MessageBubble: React.FC<Props> = ({ message, onSpeak, onOpenCodeCanvas, on
 
           {isDeveloperProfile && !isUser && (
             <div className="flex flex-col items-center gap-4 my-4">
-              <img src={mahmudProfile} alt="Tasnim Mahmud" className="h-40 w-40 rounded-full ring-2 ring-primary/50 object-cover animate-hero-glow" />
+              <img src={mahmudProfile} alt="Tasnim Mahmud" className="h-32 w-32 sm:h-40 sm:w-40 rounded-full ring-2 ring-primary/50 object-cover animate-hero-glow" />
             </div>
           )}
 
           {message.imageUrl && <ImageDisplay imageUrl={message.imageUrl} prompt={message.content} />}
 
           {isUser ? (
-            <p className="text-sm whitespace-pre-wrap">{message.content}</p>
+            <p className="text-[13px] sm:text-sm whitespace-pre-wrap">{message.content}</p>
           ) : (
             <div className={cn(
-              "prose prose-sm dark:prose-invert max-w-none text-sm leading-relaxed",
+              "prose prose-sm dark:prose-invert max-w-none text-[13px] sm:text-sm leading-relaxed",
               message.isStreaming && "streaming-content"
             )}>
               <MarkdownRenderer content={displayedContent} />
@@ -110,7 +111,7 @@ const MessageBubble: React.FC<Props> = ({ message, onSpeak, onOpenCodeCanvas, on
           )}
 
           {!isUser && message.content && !message.isStreaming && (
-            <div className="flex items-center gap-0.5 mt-2.5 opacity-0 group-hover:opacity-100 transition-opacity">
+            <div className="flex items-center gap-0.5 mt-2 sm:mt-2.5 opacity-100 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity">
               {[
                 { onClick: handleCopy, icon: copied ? Check : Copy, title: "Copy", show: true },
                 { onClick: () => onSpeak?.(message.content), icon: Volume2, title: "Read aloud", show: !!onSpeak },
@@ -121,10 +122,10 @@ const MessageBubble: React.FC<Props> = ({ message, onSpeak, onOpenCodeCanvas, on
                 <button
                   key={i}
                   onClick={action.onClick}
-                  className="p-1.5 rounded-lg hover:bg-accent/50 text-muted-foreground hover:text-foreground transition-all hover:scale-110"
+                  className="p-1 sm:p-1.5 rounded-lg hover:bg-accent/50 text-muted-foreground hover:text-foreground transition-all active:scale-95"
                   title={action.title}
                 >
-                  <action.icon className="h-3.5 w-3.5" />
+                  <action.icon className="h-3 w-3 sm:h-3.5 sm:w-3.5" />
                 </button>
               ))}
             </div>
