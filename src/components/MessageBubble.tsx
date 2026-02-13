@@ -70,7 +70,7 @@ const MessageBubble: React.FC<Props> = ({ message, onSpeak, onOpenCodeCanvas, on
 
         <div className="flex-1 min-w-0">
           <p className="text-[11px] font-semibold mb-1.5 text-muted-foreground">
-            {isUser ? "You" : <span className="gradient-text">Mahmud AI</span>}
+            {isUser ? "You" : <span className="gradient-text">MahmudGPT</span>}
             {!isUser && message.isStreaming && <span className="ml-2 streaming-dot">●</span>}
           </p>
 

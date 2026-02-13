@@ -1,5 +1,5 @@
 import React, { useState, useRef, useEffect, useCallback } from "react";
-import { Send, Mic, MicOff, ArrowDown, Menu, Phone, Settings2, Zap, Sparkles, Crown } from "lucide-react";
+import { Send, Mic, MicOff, ArrowDown, Menu, Phone, Settings2, Zap, Sparkles, Crown, LogOut } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { streamChat, generateImage, speakWithElevenLabs, fileToBase64, type ChatMessage as ChatMsg } from "@/services/chatService";
@@ -17,6 +17,8 @@ import FloatingBadge from "./FloatingBadge";
 import ProPlanModal from "./ProPlanModal";
 import { useUsageLimit } from "@/hooks/useUsageLimit";
 import { useToast } from "@/hooks/use-toast";
+import { supabase } from "@/integrations/supabase/client";
+import { useNavigate } from "react-router-dom";
 
 interface Message extends ChatMsg {
   id: string;
@@ -66,6 +68,20 @@ const ModernChat: React.FC = () => {
   const recognitionRef = useRef<SpeechRecognition | null>(null);
   const { toast } = useToast();
   const usage = useUsageLimit();
+  const navigate = useNavigate();
+
+  // Auth guard
+  useEffect(() => {
+    const checkAuth = async () => {
+      const { data: { session } } = await supabase.auth.getSession();
+      if (!session) navigate("/");
+    };
+    checkAuth();
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((_, session) => {
+      if (!session) navigate("/");
+    });
+    return () => subscription.unsubscribe();
+  }, [navigate]);
 
   useEffect(() => { document.documentElement.classList.add("dark"); }, []);
 
@@ -269,8 +285,8 @@ const ModernChat: React.FC = () => {
               <Sparkles className="h-4 w-4 text-primary-foreground" />
             </div>
             <div className="hidden sm:block">
-              <h1 className="text-sm font-bold font-['Space_Grotesk'] gradient-text leading-none">Mahmud AI</h1>
-              <p className="text-[9px] text-muted-foreground leading-none mt-0.5">Intelligent Beyond Limits</p>
+              <h1 className="text-sm font-bold font-['Space_Grotesk'] gradient-text leading-none">MahmudGPT</h1>
+              <p className="text-[9px] text-muted-foreground leading-none mt-0.5">World's Best AI Platform</p>
             </div>
           </div>
           <div className="flex items-center gap-1">
@@ -280,6 +296,14 @@ const ModernChat: React.FC = () => {
             </Button>
             <Button variant="ghost" size="icon" className="h-8 w-8 hover:bg-primary/10" onClick={() => setSettingsOpen(true)} title="Settings">
               <Settings2 className="h-4 w-4" />
+            </Button>
+            <Button
+              variant="ghost" size="icon"
+              className="h-8 w-8 hover:bg-destructive/10 text-muted-foreground hover:text-destructive"
+              onClick={async () => { await supabase.auth.signOut(); navigate("/"); }}
+              title="Sign Out"
+            >
+              <LogOut className="h-4 w-4" />
             </Button>
             {!usage.isPro && (
               <button
@@ -309,7 +333,7 @@ const ModernChat: React.FC = () => {
 
               {/* Hero Text */}
               <div>
-                <h2 className="text-2xl sm:text-3xl font-bold mb-2 font-['Space_Grotesk'] gradient-text">Mahmud AI</h2>
+                <h2 className="text-2xl sm:text-3xl font-bold mb-2 font-['Space_Grotesk'] gradient-text">MahmudGPT</h2>
                 <p className="text-xs sm:text-sm text-muted-foreground max-w-sm">
                   Fast · Reasoning · Creative · Analytical · Elite
                 </p>
@@ -389,7 +413,7 @@ const ModernChat: React.FC = () => {
                 value={input}
                 onChange={e => setInput(e.target.value)}
                 onKeyDown={handleKeyDown}
-                placeholder="Message Mahmud AI..."
+                placeholder="Message MahmudGPT..."
                 rows={1}
                 className="flex-1 bg-transparent border-none outline-none resize-none text-sm py-1.5 placeholder:text-muted-foreground/50 max-h-[160px]"
               />
@@ -417,7 +441,7 @@ const ModernChat: React.FC = () => {
             </div>
             <div className="flex items-center justify-center gap-2 mt-1.5">
               <p className="text-[9px] text-muted-foreground/40">
-                Mahmud AI — Intelligent Beyond Limits
+                MahmudGPT — World's Best AI Platform
               </p>
               {!usage.isPro && (
                 <span className="text-[9px] text-muted-foreground/40">• {usage.count}/{usage.limit}</span>

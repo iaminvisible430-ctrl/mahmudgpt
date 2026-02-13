@@ -84,7 +84,7 @@ const ChatSidebar: React.FC<Props> = ({ conversations, activeId, onSelect, onNew
           )}
           <div className="flex items-center justify-center gap-1.5">
             <Sparkles className="h-3 w-3 text-primary/40" />
-            <p className="text-[10px] text-muted-foreground/50">Mahmud AI v2.0</p>
+            <p className="text-[10px] text-muted-foreground/50">MahmudGPT v2.0</p>
           </div>
         </div>
       </aside>
