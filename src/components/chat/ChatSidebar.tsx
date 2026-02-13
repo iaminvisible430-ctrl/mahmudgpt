@@ -1,5 +1,5 @@
 import React from "react";
-import { Plus, MessageSquare, Trash2, X } from "lucide-react";
+import { Plus, MessageSquare, Trash2, X, Crown, Sparkles } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
@@ -17,35 +17,49 @@ interface Props {
   onDelete: (id: string) => void;
   isOpen: boolean;
   onClose: () => void;
+  onUpgrade?: () => void;
 }
 
-const ChatSidebar: React.FC<Props> = ({ conversations, activeId, onSelect, onNew, onDelete, isOpen, onClose }) => {
+const ChatSidebar: React.FC<Props> = ({ conversations, activeId, onSelect, onNew, onDelete, isOpen, onClose, onUpgrade }) => {
   return (
     <>
-      {/* Mobile overlay */}
-      {isOpen && <div className="fixed inset-0 bg-background/80 backdrop-blur-sm z-40 md:hidden" onClick={onClose} />}
+      {isOpen && <div className="fixed inset-0 bg-background/80 backdrop-blur-md z-40 md:hidden" onClick={onClose} />}
 
       <aside className={cn(
-        "fixed md:relative z-50 md:z-auto h-full w-64 glass-panel flex flex-col border-r border-border/30 transition-transform duration-300",
+        "fixed md:relative z-50 md:z-auto h-full w-64 glass-panel-strong flex flex-col border-r border-border/20 transition-transform duration-300",
         isOpen ? "translate-x-0" : "-translate-x-full md:translate-x-0 md:w-0 md:border-0 md:overflow-hidden"
       )}>
-        <div className="p-3 flex items-center justify-between">
-          <Button variant="ghost" size="sm" className="flex-1 justify-start gap-2" onClick={onNew}>
-            <Plus className="h-4 w-4" /> New Chat
+        {/* Sidebar Header */}
+        <div className="p-3 flex items-center justify-between border-b border-border/20">
+          <Button
+            variant="ghost" size="sm"
+            className="flex-1 justify-start gap-2 hover:bg-primary/10 transition-all"
+            onClick={onNew}
+          >
+            <Plus className="h-4 w-4 text-primary" /> New Chat
           </Button>
-          <Button variant="ghost" size="icon" className="h-8 w-8 md:hidden" onClick={onClose}>
+          <Button variant="ghost" size="icon" className="h-8 w-8 md:hidden hover:bg-primary/10" onClick={onClose}>
             <X className="h-4 w-4" />
           </Button>
         </div>
 
-        <div className="flex-1 overflow-y-auto px-2 space-y-0.5">
+        {/* Conversations */}
+        <div className="flex-1 overflow-y-auto px-2 py-2 space-y-0.5">
+          {conversations.length === 0 && (
+            <div className="flex flex-col items-center justify-center py-12 text-center">
+              <div className="h-10 w-10 rounded-xl bg-primary/10 flex items-center justify-center mb-3">
+                <MessageSquare className="h-5 w-5 text-primary/50" />
+              </div>
+              <p className="text-[11px] text-muted-foreground/50">No conversations yet</p>
+            </div>
+          )}
           {conversations.map((conv) => (
             <div
               key={conv.id}
-              className={cn("conversation-item group flex items-center gap-2", activeId === conv.id && "active")}
+              className={cn("conversation-item group flex items-center gap-2 premium-card", activeId === conv.id && "active")}
               onClick={() => onSelect(conv.id)}
             >
-              <MessageSquare className="h-3.5 w-3.5 flex-shrink-0" />
+              <MessageSquare className="h-3.5 w-3.5 flex-shrink-0 text-primary/50" />
               <span className="flex-1 truncate">{conv.title}</span>
               <button
                 onClick={(e) => { e.stopPropagation(); onDelete(conv.id); }}
@@ -57,8 +71,21 @@ const ChatSidebar: React.FC<Props> = ({ conversations, activeId, onSelect, onNew
           ))}
         </div>
 
-        <div className="p-3 border-t border-sidebar-border">
-          <p className="text-[10px] text-muted-foreground text-center">MahmudGPT v2.0</p>
+        {/* Sidebar Footer */}
+        <div className="p-3 border-t border-border/20 space-y-2">
+          {onUpgrade && (
+            <button
+              onClick={onUpgrade}
+              className="w-full flex items-center justify-center gap-2 px-3 py-2.5 rounded-xl text-xs font-semibold shiny-button text-primary-foreground animate-upgrade-glow"
+            >
+              <Crown className="h-3.5 w-3.5" />
+              Upgrade to Pro
+            </button>
+          )}
+          <div className="flex items-center justify-center gap-1.5">
+            <Sparkles className="h-3 w-3 text-primary/40" />
+            <p className="text-[10px] text-muted-foreground/50">Mahmud AI v2.0</p>
+          </div>
         </div>
       </aside>
     </>
