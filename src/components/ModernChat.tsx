@@ -1,5 +1,5 @@
 import React, { useState, useRef, useEffect, useCallback } from "react";
-import { Send, Mic, MicOff, ArrowDown, Menu, Phone, Settings2, Zap, Sparkles, Crown, LogOut, MessageSquare, FileSearch } from "lucide-react";
+import { Send, Mic, MicOff, ArrowDown, Menu, Phone, Settings2, Zap, Sparkles, Crown, LogOut, MessageSquare, FileSearch, Volume2, VolumeX, Video } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { streamChat, generateImage, speakWithElevenLabs, fileToBase64, type ChatMessage as ChatMsg } from "@/services/chatService";
@@ -11,6 +11,7 @@ import CodeCanvas from "./chat/CodeCanvas";
 import WritingCanvas from "./chat/WritingCanvas";
 import FileUpload, { type UploadedFile } from "./chat/FileUpload";
 import VoiceChat from "./chat/VoiceChat";
+import LiveMode from "./chat/LiveMode";
 import SettingsPanel, { DEFAULT_SETTINGS, type UserSettings } from "./chat/SettingsPanel";
 import RGBBackground from "./RGBBackground";
 import FloatingBadge from "./FloatingBadge";
@@ -46,6 +47,10 @@ const ModernChat: React.FC = () => {
   const [writingCanvasContent, setWritingCanvasContent] = useState<string | null>(null);
   const [uploadedFiles, setUploadedFiles] = useState<UploadedFile[]>([]);
   const [voiceChatOpen, setVoiceChatOpen] = useState(false);
+  const [liveModeOpen, setLiveModeOpen] = useState(false);
+  const [voiceEnabled, setVoiceEnabled] = useState(() => {
+    try { return JSON.parse(localStorage.getItem("mahmudgpt-voice-enabled") || "false"); } catch { return false; }
+  });
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [proModalOpen, setProModalOpen] = useState(false);
   const [proModalReason, setProModalReason] = useState<"limit" | "locked">("limit");
@@ -305,6 +310,24 @@ const ModernChat: React.FC = () => {
           </div>
           <div className="flex items-center gap-0.5 sm:gap-1">
             <ModeSelector activeMode={activeMode} onModeChange={setActiveMode} isPro={usage.isPro} onLockedMode={handleLockedMode} />
+            {/* Voice toggle */}
+            <Button
+              variant="ghost" size="icon"
+              className={cn("h-7 w-7 sm:h-8 sm:w-8 hover:bg-primary/10", voiceEnabled && "text-primary bg-primary/10")}
+              onClick={() => {
+                const newVal = !voiceEnabled;
+                setVoiceEnabled(newVal);
+                localStorage.setItem("mahmudgpt-voice-enabled", JSON.stringify(newVal));
+                saveSettings({ ...settings, autoTTS: newVal });
+              }}
+              title={voiceEnabled ? "Voice On" : "Voice Off"}
+            >
+              {voiceEnabled ? <Volume2 className="h-3.5 w-3.5" /> : <VolumeX className="h-3.5 w-3.5" />}
+            </Button>
+            {/* Live mode */}
+            <Button variant="ghost" size="icon" className="h-7 w-7 sm:h-8 sm:w-8 hover:bg-primary/10" onClick={() => setLiveModeOpen(true)} title="Live Mode">
+              <Video className="h-3.5 w-3.5" />
+            </Button>
             {!isMobile && (
               <Button variant="ghost" size="icon" className="h-7 w-7 sm:h-8 sm:w-8 hover:bg-primary/10" onClick={() => setVoiceChatOpen(true)}>
                 <Phone className="h-3.5 w-3.5" />
@@ -489,6 +512,7 @@ const ModernChat: React.FC = () => {
 
       {/* Overlays */}
       <VoiceChat onSpeakText={handleVoiceSpeak} isOpen={voiceChatOpen} onClose={() => setVoiceChatOpen(false)} />
+      <LiveMode isOpen={liveModeOpen} onClose={() => setLiveModeOpen(false)} voiceId={settings.voiceId} />
       <SettingsPanel
         isOpen={settingsOpen} onClose={() => setSettingsOpen(false)}
         settings={settings} onSave={saveSettings}
