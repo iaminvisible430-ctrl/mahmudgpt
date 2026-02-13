@@ -1,5 +1,5 @@
 import React, { useState, useRef, useEffect, useCallback } from "react";
-import { Send, Mic, MicOff, ArrowDown, Menu, Phone, Settings2, Zap, Sparkles, Crown, LogOut, MessageSquare } from "lucide-react";
+import { Send, Mic, MicOff, ArrowDown, Menu, Phone, Settings2, Zap, Sparkles, Crown, LogOut, MessageSquare, FileSearch } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { streamChat, generateImage, speakWithElevenLabs, fileToBase64, type ChatMessage as ChatMsg } from "@/services/chatService";
@@ -49,6 +49,8 @@ const ModernChat: React.FC = () => {
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [proModalOpen, setProModalOpen] = useState(false);
   const [proModalReason, setProModalReason] = useState<"limit" | "locked">("limit");
+  const [researchProgress, setResearchProgress] = useState(0);
+  const [isResearching, setIsResearching] = useState(false);
   const [settings, setSettings] = useState<UserSettings>(() => {
     try { return { ...DEFAULT_SETTINGS, ...JSON.parse(localStorage.getItem("mahmudgpt-settings") || "{}") }; } catch { return DEFAULT_SETTINGS; }
   });
@@ -165,6 +167,19 @@ const ModernChat: React.FC = () => {
       return;
     }
 
+    // Deep research progress simulation
+    let progressInterval: ReturnType<typeof setInterval> | null = null;
+    if (activeMode === "deep-research") {
+      setIsResearching(true);
+      setResearchProgress(0);
+      let p = 0;
+      progressInterval = setInterval(() => {
+        p += Math.random() * 3 + 0.5;
+        if (p > 92) p = 92;
+        setResearchProgress(p);
+      }, 500);
+    }
+
     let assistantContent = "";
     let thinkingContent = "";
     const assistantId = crypto.randomUUID();
@@ -194,16 +209,20 @@ const ModernChat: React.FC = () => {
         },
         onDone: () => {
           setIsLoading(false);
+          if (progressInterval) { clearInterval(progressInterval); setResearchProgress(100); setTimeout(() => { setIsResearching(false); setResearchProgress(0); }, 1000); }
           chat.setMessages(prev => prev.map(m => m.id === assistantId ? { ...m, isStreaming: false } : m));
           if (codeCanvasContent && assistantContent.includes("```")) setCodeCanvasContent(assistantContent);
           if (writingCanvasContent) setWritingCanvasContent(assistantContent);
           if (settings.autoTTS && assistantContent) {
             speakWithElevenLabs(assistantContent.slice(0, 2000), settings.voiceId).catch(() => speak(assistantContent));
           }
-          // Save assistant message to DB
           if (convId) chat.addMessage(convId, { role: "assistant", content: assistantContent, thinking: thinkingContent || undefined });
         },
-        onError: (err) => { toast({ title: "Error", description: err, variant: "destructive" }); setIsLoading(false); },
+        onError: (err) => {
+          toast({ title: "Error", description: err, variant: "destructive" });
+          setIsLoading(false);
+          if (progressInterval) { clearInterval(progressInterval); setIsResearching(false); setResearchProgress(0); }
+        },
       });
     } catch (e) {
       console.error(e);
@@ -373,8 +392,23 @@ const ModernChat: React.FC = () => {
                 />
               ))}
               {isLoading && !chat.messages.find(m => m.role === "assistant" && m.isStreaming) && (
-                <div className="px-4 py-6 flex justify-center">
-                  <div className="typing-indicator"><span /><span /><span /></div>
+                <div className="px-4 py-6 flex flex-col items-center gap-3">
+                  {isResearching && (
+                    <div className="w-full max-w-md space-y-2">
+                      <div className="flex items-center gap-2 text-xs text-muted-foreground">
+                        <FileSearch className="h-3.5 w-3.5 text-primary animate-pulse" />
+                        <span>Deep researching... analyzing multiple sources</span>
+                        <span className="ml-auto font-mono text-primary">{Math.round(researchProgress)}%</span>
+                      </div>
+                      <div className="h-1.5 w-full rounded-full bg-accent/50 overflow-hidden">
+                        <div
+                          className="h-full rounded-full research-progress-bar transition-all duration-500 ease-out"
+                          style={{ width: `${researchProgress}%` }}
+                        />
+                      </div>
+                    </div>
+                  )}
+                  {!isResearching && <div className="typing-indicator"><span /><span /><span /></div>}
                 </div>
               )}
             </div>

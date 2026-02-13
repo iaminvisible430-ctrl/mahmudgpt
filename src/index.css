@@ -437,12 +437,38 @@
 .code-block-wrapper { @apply rounded-lg overflow-hidden border border-border my-3; }
 .code-block-header { @apply flex items-center justify-between px-4 py-2 text-xs bg-accent/80 text-muted-foreground; }
 
-/* ===== Canvas ===== */
+/* ===== Glass Canvas ===== */
 .canvas-panel {
-  @apply border-l border-border bg-card;
-  animation: slide-in-right 0.3s ease-out;
+  background: hsl(var(--card) / 0.65);
+  backdrop-filter: blur(40px);
+  -webkit-backdrop-filter: blur(40px);
+  border-left: 1px solid hsl(var(--border) / 0.3);
+  box-shadow: -8px 0 32px hsl(var(--background) / 0.5), inset 1px 0 0 hsl(var(--foreground) / 0.03);
+  animation: slide-in-right 0.35s cubic-bezier(0.4, 0, 0.2, 1);
 }
-@keyframes slide-in-right { from { transform: translateX(100%); } to { transform: translateX(0); } }
+@keyframes slide-in-right { from { transform: translateX(100%); opacity: 0.5; } to { transform: translateX(0); opacity: 1; } }
+
+/* ===== Scale In ===== */
+@keyframes scale-in {
+  from { transform: scale(0.95); opacity: 0; }
+  to { transform: scale(1); opacity: 1; }
+}
+.animate-scale-in { animation: scale-in 0.2s cubic-bezier(0.4, 0, 0.2, 1); }
+
+/* ===== Research Progress ===== */
+.research-progress-bar {
+  background: linear-gradient(90deg, 
+    hsl(var(--glow-primary)) 0%, 
+    hsl(var(--glow-secondary)) 50%, 
+    hsl(var(--glow-accent)) 100%
+  );
+  background-size: 200% 100%;
+  animation: progress-shimmer 2s ease-in-out infinite;
+}
+@keyframes progress-shimmer {
+  0% { background-position: -200% 0; }
+  100% { background-position: 200% 0; }
+}
 
 /* ===== Upgrade Glow ===== */
 @keyframes upgrade-glow {

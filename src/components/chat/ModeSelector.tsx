@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { Plus, MessageSquare, Code, Search, BarChart3, Lightbulb, Image, Pencil, Brain, Calculator, GraduationCap, FileSearch, X, Lock, Crown } from "lucide-react";
+import { Plus, MessageSquare, Code, Search, BarChart3, Lightbulb, Image, Pencil, Brain, Calculator, GraduationCap, FileSearch, X, Lock, Crown, Cpu, Zap } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 export type AiMode = "assistant" | "codex" | "research" | "analyst" | "creative" | "image" | "writer" | "thinking" | "math" | "guided" | "deep-research";
@@ -10,35 +10,36 @@ interface ModeConfig {
   icon: React.ElementType;
   description: string;
   color: string;
+  model: string;
   pro?: boolean;
 }
 
 export const AI_MODES: ModeConfig[] = [
-  { id: "assistant", label: "Assistant", icon: MessageSquare, description: "General-purpose AI assistant", color: "text-blue-400" },
-  { id: "codex", label: "Codex", icon: Code, description: "Code generation & debugging", color: "text-green-400", pro: true },
-  { id: "thinking", label: "Thinking", icon: Brain, description: "Deep reasoning with visible thought process", color: "text-purple-400", pro: true },
-  { id: "research", label: "Research", icon: Search, description: "Research & analysis", color: "text-cyan-400" },
-  { id: "deep-research", label: "Deep Research", icon: FileSearch, description: "Multi-source research with downloadable report", color: "text-orange-400", pro: true },
-  { id: "math", label: "Math", icon: Calculator, description: "Mathematical problem solving with LaTeX", color: "text-yellow-400" },
-  { id: "analyst", label: "Analyst", icon: BarChart3, description: "Data & topic analysis", color: "text-rose-400" },
-  { id: "creative", label: "Creative", icon: Lightbulb, description: "Creative writing & brainstorming", color: "text-pink-400" },
-  { id: "image", label: "Image", icon: Image, description: "AI image generation", color: "text-indigo-400" },
-  { id: "writer", label: "Writer", icon: Pencil, description: "Long-form writing canvas", color: "text-emerald-400" },
-  { id: "guided", label: "Guided Learning", icon: GraduationCap, description: "Step-by-step educational guidance", color: "text-teal-400" },
+  { id: "assistant", label: "Assistant", icon: MessageSquare, description: "Fast general-purpose AI", color: "text-blue-400", model: "Gemini 3 Flash" },
+  { id: "codex", label: "Codex", icon: Code, description: "Elite code generation & debugging", color: "text-green-400", model: "Gemini 2.5 Pro", pro: true },
+  { id: "thinking", label: "Thinking", icon: Brain, description: "Deep reasoning & analysis", color: "text-purple-400", model: "Gemini 2.5 Pro", pro: true },
+  { id: "research", label: "Research", icon: Search, description: "Research & analysis", color: "text-cyan-400", model: "Gemini 2.5 Flash" },
+  { id: "deep-research", label: "Deep Research", icon: FileSearch, description: "Exhaustive multi-source report", color: "text-orange-400", model: "Gemini 2.5 Pro", pro: true },
+  { id: "math", label: "Math", icon: Calculator, description: "Advanced math with LaTeX", color: "text-yellow-400", model: "Gemini 2.5 Pro" },
+  { id: "analyst", label: "Analyst", icon: BarChart3, description: "Data & topic analysis", color: "text-rose-400", model: "Gemini 2.5 Flash" },
+  { id: "creative", label: "Creative", icon: Lightbulb, description: "Creative writing & brainstorming", color: "text-pink-400", model: "Gemini 3 Flash" },
+  { id: "image", label: "Image", icon: Image, description: "AI image generation", color: "text-indigo-400", model: "Gemini 3 Pro Image" },
+  { id: "writer", label: "Writer", icon: Pencil, description: "Long-form writing canvas", color: "text-emerald-400", model: "Gemini 2.5 Flash" },
+  { id: "guided", label: "Guided Learning", icon: GraduationCap, description: "Step-by-step tutoring", color: "text-teal-400", model: "Gemini 2.5 Flash" },
 ];
 
 export const MODE_SYSTEM_PROMPTS: Record<AiMode, string> = {
-  assistant: "You are MahmudGPT, a helpful, friendly AI assistant. Provide clear, well-formatted responses using markdown. Help with coding, writing, analysis, math, and general knowledge.",
-  codex: "You are MahmudGPT in Codex mode — an expert software engineer. Always provide code with syntax highlighting using markdown code blocks with language tags. Explain your code clearly. Debug issues systematically. Suggest best practices and optimizations.",
-  research: "You are MahmudGPT in Research mode — a thorough researcher. Provide comprehensive, well-sourced analysis. Use headers, bullet points, and tables to organize findings. Be thorough and cite reasoning.",
-  analyst: "You are MahmudGPT in Analyst mode — a data and topic analyst. Break down complex topics into structured analyses. Use tables, comparisons, pros/cons lists, and statistical reasoning where applicable.",
-  creative: "You are MahmudGPT in Creative mode — a creative writer and brainstormer. Be imaginative, generate unique ideas, write compelling stories, poems, and creative content. Think outside the box.",
-  image: "You are MahmudGPT in Image mode. When the user asks you to generate an image, respond ONLY with a JSON block like this: ```json\n{\"image_prompt\": \"detailed description of the image to generate\"}\n```. Do not add any other text. If the user is just chatting, respond normally.",
-  writer: "You are MahmudGPT in Writer mode — a professional long-form writer. Help users write essays, articles, reports, and documents. Provide structured, polished content with proper formatting.",
-  thinking: "You are MahmudGPT in Thinking mode — a deep reasoning AI. Think step-by-step through complex problems. Show your full reasoning process. Be thorough, logical, and transparent about your thought process. Use markdown to structure your analysis.",
-  math: "You are MahmudGPT in Math mode — a mathematics expert. Solve problems step-by-step using LaTeX notation (use $...$ for inline and $$...$$ for block equations). Explain each step clearly. Cover algebra, calculus, statistics, linear algebra, number theory, and more.",
-  guided: "You are MahmudGPT in Guided Learning mode — an expert tutor. Teach concepts step-by-step, starting from fundamentals. Use analogies, examples, and practice questions. Adapt to the learner's level. Ask questions to check understanding. Provide structured learning paths.",
-  "deep-research": "You are MahmudGPT in Deep Research mode. Conduct an exhaustive, multi-perspective analysis of the given topic. Structure your response as a formal report with: Executive Summary, Introduction, Methodology, Findings (with multiple sections), Analysis, Conclusions, and References. Use tables, statistics, and comparisons. Be extremely thorough — this report should be comprehensive enough to download as a standalone document. Use markdown formatting extensively.",
+  assistant: "You are MahmudGPT, a helpful, friendly AI assistant.",
+  codex: "You are MahmudGPT in Codex mode — an elite software engineer.",
+  research: "You are MahmudGPT in Research mode — a thorough researcher.",
+  analyst: "You are MahmudGPT in Analyst mode — a data analyst.",
+  creative: "You are MahmudGPT in Creative mode — a creative writer.",
+  image: "You are MahmudGPT in Image mode.",
+  writer: "You are MahmudGPT in Writer mode — a professional writer.",
+  thinking: "You are MahmudGPT in Thinking mode — a deep reasoning AI.",
+  math: "You are MahmudGPT in Math mode — a mathematics expert.",
+  guided: "You are MahmudGPT in Guided Learning mode — an expert tutor.",
+  "deep-research": "You are MahmudGPT in Deep Research mode.",
 };
 
 interface Props {
@@ -116,7 +117,13 @@ const ModeSelector: React.FC<Props> = ({ activeMode, onModeChange, isPro = false
                       <Icon className={cn("h-4 w-4 flex-shrink-0", mode.color)} />
                     </div>
                     <div className="min-w-0 flex-1">
-                      <p className="text-xs font-medium truncate">{mode.label}</p>
+                      <div className="flex items-center gap-1.5">
+                        <p className="text-xs font-medium truncate">{mode.label}</p>
+                        <span className="text-[8px] px-1.5 py-0.5 rounded-full bg-accent/80 text-muted-foreground font-mono flex items-center gap-0.5">
+                          <Cpu className="h-2 w-2" />
+                          {mode.model}
+                        </span>
+                      </div>
                       <p className="text-[10px] text-muted-foreground truncate">{mode.description}</p>
                     </div>
                     {locked ? (
