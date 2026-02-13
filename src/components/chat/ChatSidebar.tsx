@@ -26,7 +26,7 @@ const ChatSidebar: React.FC<Props> = ({ conversations, activeId, onSelect, onNew
       {isOpen && <div className="fixed inset-0 bg-background/80 backdrop-blur-sm z-40 md:hidden" onClick={onClose} />}
 
       <aside className={cn(
-        "fixed md:relative z-50 md:z-auto h-full w-64 bg-sidebar flex flex-col border-r border-sidebar-border transition-transform duration-300",
+        "fixed md:relative z-50 md:z-auto h-full w-64 glass-panel flex flex-col border-r border-border/30 transition-transform duration-300",
         isOpen ? "translate-x-0" : "-translate-x-full md:translate-x-0 md:w-0 md:border-0 md:overflow-hidden"
       )}>
         <div className="p-3 flex items-center justify-between">

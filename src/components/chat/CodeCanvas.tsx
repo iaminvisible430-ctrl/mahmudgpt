@@ -1,5 +1,5 @@
 import React, { useState, useMemo } from "react";
-import { X, Play, Copy, Check, Bug, FileCode, ChevronDown, Maximize2, Minimize2, Download } from "lucide-react";
+import { X, Play, Copy, Check, Bug, FileCode, Maximize2, Minimize2, Download, SplitSquareHorizontal, Monitor } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Prism as SyntaxHighlighter } from "react-syntax-highlighter";
 import { oneDark } from "react-syntax-highlighter/dist/esm/styles/prism";
@@ -22,9 +22,8 @@ const CodeCanvas: React.FC<Props> = ({ content, onClose, onAutoDebug }) => {
   const [copied, setCopied] = useState(false);
   const [previewHtml, setPreviewHtml] = useState<string | null>(null);
   const [consoleOutput, setConsoleOutput] = useState<string[]>([]);
-  const [showConsole, setShowConsole] = useState(false);
-  const [isFullscreen, setIsFullscreen] = useState(false);
-  const [previewMode, setPreviewMode] = useState<"console" | "preview">("console");
+  const [isFullscreen, setIsFullscreen] = useState(true);
+  const [layout, setLayout] = useState<"code" | "split" | "preview">("split");
 
   const files: CodeFile[] = useMemo(() => {
     const codeBlocks: CodeFile[] = [];
@@ -73,7 +72,6 @@ const CodeCanvas: React.FC<Props> = ({ content, onClose, onAutoDebug }) => {
       return html;
     }
 
-    // Build from scratch
     const css = cssFile ? `<style>${cssFile.content}</style>` : "";
     const js = jsFiles.map(j => `<script>${j.content}</script>`).join("");
     return `<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">${css}</head><body>${js}</body></html>`;
@@ -81,12 +79,9 @@ const CodeCanvas: React.FC<Props> = ({ content, onClose, onAutoDebug }) => {
 
   const handleRun = () => {
     setConsoleOutput([]);
-    setShowConsole(true);
-
     const lang = activeFile.language.toLowerCase();
     if (["html", "htm"].includes(lang) || files.some(f => ["html", "htm"].includes(f.language.toLowerCase()))) {
       setPreviewHtml(buildCombinedHtml());
-      setPreviewMode("preview");
       setConsoleOutput(prev => [...prev, "▶ Rendered HTML preview"]);
     } else if (["javascript", "js", "typescript", "ts"].includes(lang)) {
       try {
@@ -102,38 +97,45 @@ const CodeCanvas: React.FC<Props> = ({ content, onClose, onAutoDebug }) => {
         const fn = new Function("console", cleanCode);
         fn(mockConsole);
         setConsoleOutput(logs.length > 0 ? logs : ["✓ Code executed successfully (no output)"]);
+        // Wrap JS output in HTML for preview
+        const htmlOutput = `<!DOCTYPE html><html><head><meta charset="utf-8"><style>body{background:#0a0a0f;color:#e2e8f0;font-family:'JetBrains Mono',monospace;padding:20px;font-size:13px;line-height:1.6}pre{white-space:pre-wrap;word-break:break-word}.error{color:#f87171}.warn{color:#facc15}.success{color:#4ade80}</style></head><body><pre>${logs.map(l => {
+          if (l.startsWith("ERROR")) return `<span class="error">${l}</span>`;
+          if (l.startsWith("WARN")) return `<span class="warn">${l}</span>`;
+          if (l.startsWith("✓")) return `<span class="success">${l}</span>`;
+          return l;
+        }).join("\n") || '<span class="success">✓ Code executed successfully (no output)</span>'}</pre></body></html>`;
+        setPreviewHtml(htmlOutput);
       } catch (err: any) {
         setConsoleOutput([`❌ Error: ${err.message}`]);
+        setPreviewHtml(`<!DOCTYPE html><html><head><meta charset="utf-8"><style>body{background:#0a0a0f;color:#f87171;font-family:'JetBrains Mono',monospace;padding:20px;font-size:14px}</style></head><body><pre>❌ Error: ${err.message}</pre></body></html>`);
       }
-      setPreviewMode("console");
-      setPreviewHtml(null);
     } else {
       setConsoleOutput([`ℹ️ Preview not available for ${activeFile.language} files`]);
-      setPreviewMode("console");
-      setPreviewHtml(null);
+      setPreviewHtml(`<!DOCTYPE html><html><head><meta charset="utf-8"><style>body{background:#0a0a0f;color:#94a3b8;font-family:system-ui;padding:40px;text-align:center}h2{color:#818cf8}</style></head><body><h2>Preview</h2><p>Preview not available for .${activeFile.language} files</p></body></html>`);
     }
+    if (layout === "code") setLayout("split");
   };
 
   const handleDebug = () => onAutoDebug?.(activeFile.content);
 
   return (
     <div className={cn(
-      "canvas-panel flex flex-col bg-card border-l border-border",
-      isFullscreen ? "fixed inset-0 z-50 w-full" : "h-full w-full md:w-[50vw] lg:w-[45vw]"
+      "flex flex-col glass-panel",
+      isFullscreen ? "fixed inset-0 z-50 w-full" : "h-full w-full md:w-[50vw] lg:w-[45vw] border-l border-border/50"
     )}>
       {/* Header */}
-      <div className="flex items-center justify-between px-4 py-2.5 border-b border-border bg-card">
+      <div className="flex items-center justify-between px-3 py-2 border-b border-border/50 bg-card/60 backdrop-blur-xl">
         <div className="flex items-center gap-2">
           <FileCode className="h-4 w-4 text-primary" />
           <h3 className="text-sm font-semibold font-['Space_Grotesk']">Code Canvas</h3>
-          <span className="text-[10px] text-muted-foreground bg-accent px-1.5 py-0.5 rounded">{files.length} file{files.length > 1 ? "s" : ""}</span>
+          <span className="text-[10px] text-muted-foreground bg-accent/50 px-1.5 py-0.5 rounded">{files.length} file{files.length > 1 ? "s" : ""}</span>
         </div>
-        <div className="flex items-center gap-1">
-          <Button variant="ghost" size="sm" onClick={handleRun} className="h-7 text-xs gap-1 text-green-400 hover:text-green-300">
+        <div className="flex items-center gap-0.5">
+          <Button variant="ghost" size="sm" onClick={handleRun} className="h-7 text-xs gap-1 text-green-400 hover:text-green-300 hover:bg-green-500/10">
             <Play className="h-3 w-3" /> Run
           </Button>
           <Button variant="ghost" size="sm" onClick={handleDebug} className="h-7 text-xs gap-1">
-            <Bug className="h-3 w-3" /> Debug
+            <Bug className="h-3 w-3" />
           </Button>
           <Button variant="ghost" size="sm" onClick={handleCopy} className="h-7 text-xs gap-1">
             {copied ? <Check className="h-3 w-3" /> : <Copy className="h-3 w-3" />}
@@ -141,6 +143,17 @@ const CodeCanvas: React.FC<Props> = ({ content, onClose, onAutoDebug }) => {
           <Button variant="ghost" size="sm" onClick={handleDownloadAll} className="h-7 text-xs gap-1">
             <Download className="h-3 w-3" />
           </Button>
+          <div className="flex items-center bg-accent/30 rounded-lg p-0.5 mx-1">
+            <button onClick={() => setLayout("code")} className={cn("p-1 rounded text-[10px]", layout === "code" ? "bg-primary/20 text-primary" : "text-muted-foreground")} title="Code only">
+              <FileCode className="h-3 w-3" />
+            </button>
+            <button onClick={() => setLayout("split")} className={cn("p-1 rounded text-[10px]", layout === "split" ? "bg-primary/20 text-primary" : "text-muted-foreground")} title="Split view">
+              <SplitSquareHorizontal className="h-3 w-3" />
+            </button>
+            <button onClick={() => setLayout("preview")} className={cn("p-1 rounded text-[10px]", layout === "preview" ? "bg-primary/20 text-primary" : "text-muted-foreground")} title="Preview only">
+              <Monitor className="h-3 w-3" />
+            </button>
+          </div>
           <Button variant="ghost" size="icon" onClick={() => setIsFullscreen(!isFullscreen)} className="h-7 w-7">
             {isFullscreen ? <Minimize2 className="h-3.5 w-3.5" /> : <Maximize2 className="h-3.5 w-3.5" />}
           </Button>
@@ -151,14 +164,14 @@ const CodeCanvas: React.FC<Props> = ({ content, onClose, onAutoDebug }) => {
       </div>
 
       {/* File tabs */}
-      <div className="flex items-center gap-0.5 px-2 py-1 bg-accent/30 border-b border-border overflow-x-auto">
+      <div className="flex items-center gap-0.5 px-2 py-1 bg-accent/20 border-b border-border/50 overflow-x-auto">
         {files.map((file, i) => (
           <button
             key={i}
             onClick={() => setActiveTab(i)}
             className={cn(
               "px-3 py-1 rounded text-xs whitespace-nowrap transition-all",
-              i === activeTab ? "bg-primary/20 text-primary border border-primary/30" : "text-muted-foreground hover:text-foreground hover:bg-accent"
+              i === activeTab ? "bg-primary/20 text-primary border border-primary/30" : "text-muted-foreground hover:text-foreground hover:bg-accent/50"
             )}
           >
             {file.name}
@@ -166,65 +179,42 @@ const CodeCanvas: React.FC<Props> = ({ content, onClose, onAutoDebug }) => {
         ))}
       </div>
 
-      {/* Code + Preview split */}
-      <div className="flex-1 flex flex-col overflow-hidden">
-        <div className={cn("overflow-auto", previewHtml || showConsole ? "h-1/2" : "flex-1")}>
-          <SyntaxHighlighter
-            language={activeFile.language}
-            style={oneDark}
-            showLineNumbers
-            customStyle={{ margin: 0, borderRadius: 0, minHeight: "100%", fontSize: "0.8rem" }}
-          >
-            {activeFile.content}
-          </SyntaxHighlighter>
-        </div>
+      {/* Main content: Code + Preview side by side */}
+      <div className="flex-1 flex overflow-hidden">
+        {/* Code panel */}
+        {(layout === "code" || layout === "split") && (
+          <div className={cn("overflow-auto", layout === "split" ? "w-1/2 border-r border-border/50" : "w-full")}>
+            <SyntaxHighlighter
+              language={activeFile.language}
+              style={oneDark}
+              showLineNumbers
+              customStyle={{ margin: 0, borderRadius: 0, minHeight: "100%", fontSize: "0.8rem", background: "transparent" }}
+            >
+              {activeFile.content}
+            </SyntaxHighlighter>
+          </div>
+        )}
 
-        {/* Preview / Console */}
-        {(previewHtml || showConsole) && (
-          <div className="flex-1 border-t border-border flex flex-col min-h-0">
-            <div className="flex items-center gap-2 px-3 py-1.5 bg-accent/30 border-b border-border">
-              <button
-                onClick={() => { setPreviewMode("preview"); if (!previewHtml) handleRun(); }}
-                className={cn("text-xs px-2 py-1 rounded transition-colors", previewMode === "preview" ? "bg-primary/20 text-primary" : "text-muted-foreground hover:text-foreground")}
-              >
-                Preview
-              </button>
-              <button
-                onClick={() => setPreviewMode("console")}
-                className={cn("text-xs px-2 py-1 rounded transition-colors", previewMode === "console" ? "bg-primary/20 text-primary" : "text-muted-foreground hover:text-foreground")}
-              >
-                Console
-              </button>
-              <div className="ml-auto">
-                <button onClick={() => { setShowConsole(false); setPreviewHtml(null); }} className="text-xs text-muted-foreground hover:text-foreground">
-                  <ChevronDown className="h-3 w-3" />
-                </button>
-              </div>
-            </div>
-            <div className="flex-1 overflow-auto">
-              {previewMode === "preview" && previewHtml ? (
-                <iframe
-                  srcDoc={previewHtml}
-                  className="w-full h-full bg-white"
-                  sandbox="allow-scripts allow-modals"
-                  title="Preview"
-                />
-              ) : (
-                <div className="px-3 py-2 font-mono text-xs space-y-0.5 h-full bg-[hsl(240,15%,6%)]">
-                  {consoleOutput.map((line, i) => (
-                    <div key={i} className={cn(
-                      "text-muted-foreground",
-                      line.startsWith("❌") && "text-destructive",
-                      line.startsWith("✓") && "text-green-400",
-                      line.startsWith("WARN") && "text-yellow-400",
-                      line.startsWith("ERROR") && "text-destructive"
-                    )}>
-                      {line}
-                    </div>
-                  ))}
+        {/* Preview panel - large, side by side */}
+        {(layout === "split" || layout === "preview") && (
+          <div className={cn("flex flex-col", layout === "split" ? "w-1/2" : "w-full")}>
+            {previewHtml ? (
+              <iframe
+                srcDoc={previewHtml}
+                className="w-full h-full border-0"
+                sandbox="allow-scripts allow-modals"
+                title="Live Preview"
+                style={{ background: "#fff" }}
+              />
+            ) : (
+              <div className="flex-1 flex items-center justify-center text-muted-foreground">
+                <div className="text-center">
+                  <Monitor className="h-12 w-12 mx-auto mb-3 opacity-30" />
+                  <p className="text-sm font-medium">Click <strong>Run</strong> to preview</p>
+                  <p className="text-xs mt-1 opacity-60">Code output will appear here</p>
                 </div>
-              )}
-            </div>
+              </div>
+            )}
           </div>
         )}
       </div>
