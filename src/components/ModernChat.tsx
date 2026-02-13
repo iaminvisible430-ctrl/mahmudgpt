@@ -1,5 +1,5 @@
 import React, { useState, useRef, useEffect, useCallback } from "react";
-import { Send, Mic, MicOff, ArrowDown, Menu, Sun, Moon, Phone, Settings2, Download } from "lucide-react";
+import { Send, Mic, MicOff, ArrowDown, Menu, Phone, Settings2, Download } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { streamChat, generateImage, speakWithElevenLabs, fileToBase64, type ChatMessage as ChatMsg } from "@/services/chatService";
@@ -12,6 +12,8 @@ import WritingCanvas from "./chat/WritingCanvas";
 import FileUpload, { type UploadedFile } from "./chat/FileUpload";
 import VoiceChat from "./chat/VoiceChat";
 import SettingsPanel, { DEFAULT_SETTINGS, type UserSettings } from "./chat/SettingsPanel";
+import RGBBackground from "./RGBBackground";
+import FloatingBadge from "./FloatingBadge";
 import { useToast } from "@/hooks/use-toast";
 
 interface Message extends ChatMsg {
@@ -21,6 +23,12 @@ interface Message extends ChatMsg {
   isStreaming?: boolean;
   files?: { name: string; type: string; previewUrl?: string }[];
 }
+
+const MODE_COLORS: Record<string, string> = {
+  assistant: "blue", codex: "purple", thinking: "purple", research: "cyan",
+  "deep-research": "orange", math: "blue", analyst: "green", creative: "orange",
+  image: "purple", writer: "green", guided: "cyan",
+};
 
 const ModernChat: React.FC = () => {
   const [messages, setMessages] = useState<Message[]>([]);
@@ -34,7 +42,6 @@ const ModernChat: React.FC = () => {
   const [activeConvId, setActiveConvId] = useState<string | null>(null);
   const [codeCanvasContent, setCodeCanvasContent] = useState<string | null>(null);
   const [writingCanvasContent, setWritingCanvasContent] = useState<string | null>(null);
-  const [isDark, setIsDark] = useState(true);
   const [uploadedFiles, setUploadedFiles] = useState<UploadedFile[]>([]);
   const [voiceChatOpen, setVoiceChatOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
@@ -53,11 +60,6 @@ const ModernChat: React.FC = () => {
   const saveSettings = (s: UserSettings) => {
     setSettings(s);
     localStorage.setItem("mahmudgpt-settings", JSON.stringify(s));
-  };
-
-  const toggleTheme = () => {
-    setIsDark(!isDark);
-    document.documentElement.classList.toggle("dark");
   };
 
   const scrollToBottom = useCallback(() => {
@@ -131,9 +133,7 @@ const ModernChat: React.FC = () => {
 
     try {
       await streamChat({
-        messages: chatHistory,
-        mode: activeMode,
-        fileData,
+        messages: chatHistory, mode: activeMode, fileData,
         onThinking: (chunk) => {
           if (!settings.showThinking) return;
           thinkingContent += chunk;
@@ -150,13 +150,8 @@ const ModernChat: React.FC = () => {
             if (exists) return prev.map(m => m.id === assistantId ? { ...m, content: assistantContent, isStreaming: true } : m);
             return [...prev, { id: assistantId, role: "assistant", content: assistantContent, isStreaming: true }];
           });
-
-          if (activeMode === "codex" && assistantContent.includes("```") && !codeCanvasContent) {
-            setCodeCanvasContent(assistantContent);
-          }
-          if (activeMode === "writer" && assistantContent.length > 200 && !writingCanvasContent) {
-            setWritingCanvasContent(assistantContent);
-          }
+          if (activeMode === "codex" && assistantContent.includes("```") && !codeCanvasContent) setCodeCanvasContent(assistantContent);
+          if (activeMode === "writer" && assistantContent.length > 200 && !writingCanvasContent) setWritingCanvasContent(assistantContent);
         },
         onDone: () => {
           setIsLoading(false);
@@ -167,10 +162,7 @@ const ModernChat: React.FC = () => {
             speakWithElevenLabs(assistantContent.slice(0, 2000), settings.voiceId).catch(() => speak(assistantContent));
           }
         },
-        onError: (err) => {
-          toast({ title: "Error", description: err, variant: "destructive" });
-          setIsLoading(false);
-        },
+        onError: (err) => { toast({ title: "Error", description: err, variant: "destructive" }); setIsLoading(false); },
       });
     } catch (e) {
       console.error(e);
@@ -224,16 +216,18 @@ const ModernChat: React.FC = () => {
   const fontSize = settings.fontSize === "sm" ? "text-xs" : settings.fontSize === "lg" ? "text-base" : "text-sm";
 
   return (
-    <div className="flex h-dvh bg-background overflow-hidden">
+    <div className="flex h-dvh overflow-hidden relative">
+      <RGBBackground modeColor={MODE_COLORS[activeMode] || "purple"} />
+
       <ChatSidebar
         conversations={conversations} activeId={activeConvId}
         onSelect={setActiveConvId} onNew={handleNewChat} onDelete={handleDeleteConv}
         isOpen={sidebarOpen} onClose={() => setSidebarOpen(false)}
       />
 
-      <div className={cn("flex-1 flex flex-col min-w-0", showCanvas && "hidden md:flex")}>
+      <div className={cn("flex-1 flex flex-col min-w-0 relative z-10", showCanvas && "hidden md:flex")}>
         {/* Header */}
-        <header className="flex items-center justify-between px-3 py-2 border-b border-border bg-card/80 backdrop-blur-sm sticky top-0 z-10">
+        <header className="flex items-center justify-between px-3 py-2 border-b border-border/30 glass-panel sticky top-0 z-10">
           <div className="flex items-center gap-1.5">
             <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => setSidebarOpen(!sidebarOpen)}>
               <Menu className="h-4 w-4" />
@@ -241,7 +235,10 @@ const ModernChat: React.FC = () => {
             <div className="h-7 w-7 rounded-lg bg-primary flex items-center justify-center glow-border animate-logo-pulse">
               <span className="text-primary-foreground font-bold text-xs">M</span>
             </div>
-            <h1 className="text-base font-semibold font-['Space_Grotesk'] gradient-text hidden sm:block">MahmudGPT</h1>
+            <div className="hidden sm:block">
+              <h1 className="text-sm font-bold font-['Space_Grotesk'] gradient-text leading-none">Mahmud AI</h1>
+              <p className="text-[9px] text-muted-foreground leading-none mt-0.5">Intelligent Beyond Limits</p>
+            </div>
           </div>
           <div className="flex items-center gap-0.5">
             <ModeSelector activeMode={activeMode} onModeChange={setActiveMode} />
@@ -250,9 +247,6 @@ const ModernChat: React.FC = () => {
             </Button>
             <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => setSettingsOpen(true)} title="Settings">
               <Settings2 className="h-4 w-4" />
-            </Button>
-            <Button variant="ghost" size="icon" onClick={toggleTheme} className="h-8 w-8">
-              {isDark ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
             </Button>
           </div>
         </header>
@@ -265,14 +259,12 @@ const ModernChat: React.FC = () => {
                 <span className="text-3xl sm:text-4xl font-bold text-primary font-['Space_Grotesk']">M</span>
               </div>
               <div>
-                <h2 className="text-xl sm:text-2xl font-bold mb-1.5 font-['Space_Grotesk'] gradient-text">How can I help you today?</h2>
-                <p className="text-muted-foreground text-xs sm:text-sm max-w-md">
-                  Select a mode and ask me anything.
-                </p>
+                <h2 className="text-lg sm:text-xl font-bold mb-1 font-['Space_Grotesk'] gradient-text">Mahmud AI</h2>
+                <p className="text-[10px] sm:text-xs text-muted-foreground">Fast. Reasoning. Creative. Analytical. Elite.</p>
               </div>
-              <div className="grid grid-cols-2 gap-2 max-w-sm w-full">
+              <div className="grid grid-cols-2 gap-2 max-w-xs w-full">
                 {["Write a Python web scraper", "Explain quantum computing", "Solve ∫x²dx step-by-step", "Deep research on AI ethics"].map((s) => (
-                  <button key={s} onClick={() => setInput(s)} className="text-left text-[11px] sm:text-xs p-2.5 rounded-xl border border-border hover:border-primary/50 hover:bg-accent/50 transition-all text-muted-foreground hover:text-foreground suggestion-card">
+                  <button key={s} onClick={() => setInput(s)} className="text-left text-[10px] sm:text-[11px] p-2 rounded-xl glass-panel hover:border-primary/50 transition-all text-muted-foreground hover:text-foreground suggestion-card">
                     {s}
                   </button>
                 ))}
@@ -308,14 +300,14 @@ const ModernChat: React.FC = () => {
         )}
 
         {/* Input */}
-        <div className="border-t border-border bg-card/80 backdrop-blur-sm p-2 sm:p-3">
+        <div className="border-t border-border/30 glass-panel p-2 sm:p-3">
           <div className="max-w-3xl mx-auto">
             {uploadedFiles.length > 0 && (
               <div className="mb-2">
                 <FileUpload files={uploadedFiles} onFilesChange={setUploadedFiles} />
               </div>
             )}
-            <div className="flex items-end gap-1.5 bg-accent/50 rounded-2xl border border-border px-2 sm:px-3 py-1.5 glow-border input-glow">
+            <div className="flex items-end gap-1.5 bg-accent/30 rounded-2xl border border-border/50 px-2 sm:px-3 py-1.5 glow-border input-glow backdrop-blur-sm">
               {uploadedFiles.length === 0 && (
                 <FileUpload files={uploadedFiles} onFilesChange={setUploadedFiles} />
               )}
@@ -324,9 +316,9 @@ const ModernChat: React.FC = () => {
                 value={input}
                 onChange={e => setInput(e.target.value)}
                 onKeyDown={handleKeyDown}
-                placeholder={`Message MahmudGPT...`}
+                placeholder="Message Mahmud AI..."
                 rows={1}
-                className="flex-1 bg-transparent border-none outline-none resize-none text-sm py-1.5 placeholder:text-muted-foreground max-h-[160px]"
+                className="flex-1 bg-transparent border-none outline-none resize-none text-sm py-1.5 placeholder:text-muted-foreground/60 max-h-[160px]"
               />
               <div className="flex items-center gap-0.5 pb-0.5">
                 <Button variant="ghost" size="icon" className={cn("h-8 w-8 rounded-full", isListening && "text-destructive bg-destructive/10 animate-pulse")} onClick={toggleListening}>
@@ -337,7 +329,7 @@ const ModernChat: React.FC = () => {
                 </Button>
               </div>
             </div>
-            <p className="text-[10px] text-muted-foreground text-center mt-1.5">MahmudGPT by Tasnim Mahmud</p>
+            <p className="text-[9px] text-muted-foreground/50 text-center mt-1">Mahmud AI — Intelligent Beyond Limits</p>
           </div>
         </div>
       </div>
@@ -353,6 +345,8 @@ const ModernChat: React.FC = () => {
       {/* Overlays */}
       <VoiceChat onSpeakText={handleVoiceSpeak} isOpen={voiceChatOpen} onClose={() => setVoiceChatOpen(false)} />
       <SettingsPanel isOpen={settingsOpen} onClose={() => setSettingsOpen(false)} settings={settings} onSave={saveSettings} />
+      
+      <FloatingBadge />
     </div>
   );
 };
