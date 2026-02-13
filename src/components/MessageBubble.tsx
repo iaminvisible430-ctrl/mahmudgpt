@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from "react";
-import { Copy, Check, Volume2, User, Bot, Code, Pencil, Download } from "lucide-react";
+import { Copy, Check, Volume2, User, Bot, Code, Pencil, Download, Sparkles } from "lucide-react";
 import { cn } from "@/lib/utils";
 import MarkdownRenderer from "./chat/MarkdownRenderer";
 import ImageDisplay from "./chat/ImageDisplay";
@@ -52,25 +52,32 @@ const MessageBubble: React.FC<Props> = ({ message, onSpeak, onOpenCodeCanvas, on
       "message-container group px-3 sm:px-4 py-4 sm:py-5 transition-colors",
       isUser ? "bg-[hsl(var(--chat-user-bg))]" : "bg-[hsl(var(--chat-assistant-bg))]"
     )}>
-      <div className="flex gap-2.5 max-w-3xl mx-auto">
+      <div className="flex gap-3 max-w-3xl mx-auto">
+        {/* Avatar */}
         <div className={cn(
-          "h-6 w-6 sm:h-7 sm:w-7 rounded-lg flex-shrink-0 flex items-center justify-center mt-0.5",
-          isUser ? "bg-primary" : "bg-primary/80",
-          !isUser && message.isStreaming && "animate-pulse"
+          "h-7 w-7 rounded-xl flex-shrink-0 flex items-center justify-center mt-0.5 transition-all",
+          isUser
+            ? "bg-gradient-to-br from-primary/80 to-primary/40"
+            : "bg-gradient-to-br from-primary to-primary/60",
+          !isUser && message.isStreaming && "animate-pulse rgb-border"
         )}>
-          {isUser ? <User className="h-3.5 w-3.5 text-primary-foreground" /> : <Bot className="h-3.5 w-3.5 text-primary-foreground" />}
+          {isUser ? (
+            <User className="h-3.5 w-3.5 text-primary-foreground" />
+          ) : (
+            <Sparkles className="h-3.5 w-3.5 text-primary-foreground" />
+          )}
         </div>
 
         <div className="flex-1 min-w-0">
-          <p className="text-[11px] font-semibold mb-1 text-muted-foreground">
-            {isUser ? "You" : "MahmudGPT"}
+          <p className="text-[11px] font-semibold mb-1.5 text-muted-foreground">
+            {isUser ? "You" : <span className="gradient-text">Mahmud AI</span>}
             {!isUser && message.isStreaming && <span className="ml-2 streaming-dot">●</span>}
           </p>
 
           {message.files && message.files.length > 0 && (
             <div className="flex flex-wrap gap-1.5 mb-2">
               {message.files.map((f, i) => (
-                <div key={i} className="flex items-center gap-1 bg-accent/50 rounded-lg px-2 py-1 text-[11px] border border-border">
+                <div key={i} className="flex items-center gap-1 bg-accent/30 rounded-lg px-2 py-1 text-[11px] border border-border/30 premium-card">
                   {f.previewUrl ? <img src={f.previewUrl} alt="" className="h-5 w-5 rounded object-cover" /> : null}
                   <span className="truncate max-w-[100px]">{f.name}</span>
                 </div>
@@ -84,7 +91,7 @@ const MessageBubble: React.FC<Props> = ({ message, onSpeak, onOpenCodeCanvas, on
 
           {isDeveloperProfile && !isUser && (
             <div className="flex flex-col items-center gap-4 my-4">
-              <img src={mahmudProfile} alt="Tasnim Mahmud" className="h-40 w-40 rounded-full ring-2 ring-primary/50 object-cover" />
+              <img src={mahmudProfile} alt="Tasnim Mahmud" className="h-40 w-40 rounded-full ring-2 ring-primary/50 object-cover animate-hero-glow" />
             </div>
           )}
 
@@ -103,30 +110,23 @@ const MessageBubble: React.FC<Props> = ({ message, onSpeak, onOpenCodeCanvas, on
           )}
 
           {!isUser && message.content && !message.isStreaming && (
-            <div className="flex items-center gap-0.5 mt-2 opacity-0 group-hover:opacity-100 transition-opacity">
-              <button onClick={handleCopy} className="p-1.5 rounded-md hover:bg-accent text-muted-foreground hover:text-foreground transition-colors" title="Copy">
-                {copied ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
-              </button>
-              {onSpeak && (
-                <button onClick={() => onSpeak(message.content)} className="p-1.5 rounded-md hover:bg-accent text-muted-foreground hover:text-foreground transition-colors" title="Read aloud">
-                  <Volume2 className="h-3.5 w-3.5" />
+            <div className="flex items-center gap-0.5 mt-2.5 opacity-0 group-hover:opacity-100 transition-opacity">
+              {[
+                { onClick: handleCopy, icon: copied ? Check : Copy, title: "Copy", show: true },
+                { onClick: () => onSpeak?.(message.content), icon: Volume2, title: "Read aloud", show: !!onSpeak },
+                { onClick: () => onOpenCodeCanvas?.(message.content), icon: Code, title: "Code Canvas", show: hasCode && !!onOpenCodeCanvas },
+                { onClick: () => onOpenWritingCanvas?.(message.content), icon: Pencil, title: "Writing Canvas", show: !!onOpenWritingCanvas },
+                { onClick: () => onDownloadReport?.(message.content), icon: Download, title: "Download Report", show: !!onDownloadReport },
+              ].filter(a => a.show).map((action, i) => (
+                <button
+                  key={i}
+                  onClick={action.onClick}
+                  className="p-1.5 rounded-lg hover:bg-accent/50 text-muted-foreground hover:text-foreground transition-all hover:scale-110"
+                  title={action.title}
+                >
+                  <action.icon className="h-3.5 w-3.5" />
                 </button>
-              )}
-              {hasCode && onOpenCodeCanvas && (
-                <button onClick={() => onOpenCodeCanvas(message.content)} className="p-1.5 rounded-md hover:bg-accent text-muted-foreground hover:text-foreground transition-colors" title="Open in Code Canvas">
-                  <Code className="h-3.5 w-3.5" />
-                </button>
-              )}
-              {onOpenWritingCanvas && (
-                <button onClick={() => onOpenWritingCanvas(message.content)} className="p-1.5 rounded-md hover:bg-accent text-muted-foreground hover:text-foreground transition-colors" title="Open in Writing Canvas">
-                  <Pencil className="h-3.5 w-3.5" />
-                </button>
-              )}
-              {onDownloadReport && (
-                <button onClick={() => onDownloadReport(message.content)} className="p-1.5 rounded-md hover:bg-accent text-muted-foreground hover:text-foreground transition-colors" title="Download Report">
-                  <Download className="h-3.5 w-3.5" />
-                </button>
-              )}
+              ))}
             </div>
           )}
         </div>
