@@ -44,7 +44,7 @@ const ProPlanModal: React.FC<Props> = ({ isOpen, onClose, reason = "limit" }) =>
             <>
               <h2 className="text-xl font-bold font-['Space_Grotesk'] mb-1 gradient-text">Unlock Pro Features</h2>
               <p className="text-xs text-muted-foreground mb-5">
-                This feature requires a Pro plan. Unlock the full power of Mahmud AI.
+                This feature requires a Pro plan. Unlock the full power of MahmudGPT.
               </p>
             </>
           )}
@@ -68,7 +68,7 @@ const ProPlanModal: React.FC<Props> = ({ isOpen, onClose, reason = "limit" }) =>
 
           {/* Upgrade Button */}
           <a
-            href="https://wa.me/8801782242874?text=I%20want%20to%20upgrade%20to%20Mahmud%20AI%20Pro"
+            href="https://wa.me/8801782242874?text=I%20want%20to%20upgrade%20to%20MahmudGPT%20Pro"
             target="_blank"
             rel="noopener noreferrer"
             className="inline-flex items-center gap-2 px-8 py-3 rounded-2xl text-sm font-bold shiny-button text-primary-foreground animate-upgrade-glow"
