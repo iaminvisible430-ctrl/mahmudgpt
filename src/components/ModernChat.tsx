@@ -1,12 +1,12 @@
 import React, { useState, useRef, useEffect, useCallback } from "react";
-import { Send, Mic, MicOff, ArrowDown, Menu, Phone, Settings2, Zap, Sparkles, Crown, LogOut } from "lucide-react";
+import { Send, Mic, MicOff, ArrowDown, Menu, Phone, Settings2, Zap, Sparkles, Crown, LogOut, MessageSquare } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { streamChat, generateImage, speakWithElevenLabs, fileToBase64, type ChatMessage as ChatMsg } from "@/services/chatService";
 import { speak, stopSpeaking, isSpeaking } from "@/services/ttsService";
 import MessageBubble from "./MessageBubble";
 import ModeSelector, { type AiMode } from "./chat/ModeSelector";
-import ChatSidebar, { type Conversation } from "./chat/ChatSidebar";
+import ChatSidebar from "./chat/ChatSidebar";
 import CodeCanvas from "./chat/CodeCanvas";
 import WritingCanvas from "./chat/WritingCanvas";
 import FileUpload, { type UploadedFile } from "./chat/FileUpload";
@@ -16,17 +16,11 @@ import RGBBackground from "./RGBBackground";
 import FloatingBadge from "./FloatingBadge";
 import ProPlanModal from "./ProPlanModal";
 import { useUsageLimit } from "@/hooks/useUsageLimit";
+import { useChatPersistence, type ChatMessage } from "@/hooks/useChatPersistence";
 import { useToast } from "@/hooks/use-toast";
 import { supabase } from "@/integrations/supabase/client";
 import { useNavigate } from "react-router-dom";
-
-interface Message extends ChatMsg {
-  id: string;
-  imageUrl?: string;
-  thinking?: string;
-  isStreaming?: boolean;
-  files?: { name: string; type: string; previewUrl?: string }[];
-}
+import { useIsMobile } from "@/hooks/use-mobile";
 
 const MODE_COLORS: Record<string, string> = {
   assistant: "blue", codex: "purple", thinking: "purple", research: "cyan",
@@ -42,15 +36,12 @@ const HERO_SUGGESTIONS = [
 ];
 
 const ModernChat: React.FC = () => {
-  const [messages, setMessages] = useState<Message[]>([]);
   const [input, setInput] = useState("");
   const [isLoading, setIsLoading] = useState(false);
   const [isListening, setIsListening] = useState(false);
   const [showScrollBtn, setShowScrollBtn] = useState(false);
   const [activeMode, setActiveMode] = useState<AiMode>("assistant");
   const [sidebarOpen, setSidebarOpen] = useState(false);
-  const [conversations, setConversations] = useState<Conversation[]>([]);
-  const [activeConvId, setActiveConvId] = useState<string | null>(null);
   const [codeCanvasContent, setCodeCanvasContent] = useState<string | null>(null);
   const [writingCanvasContent, setWritingCanvasContent] = useState<string | null>(null);
   const [uploadedFiles, setUploadedFiles] = useState<UploadedFile[]>([]);
@@ -69,6 +60,8 @@ const ModernChat: React.FC = () => {
   const { toast } = useToast();
   const usage = useUsageLimit();
   const navigate = useNavigate();
+  const isMobile = useIsMobile();
+  const chat = useChatPersistence();
 
   // Auth guard
   useEffect(() => {
@@ -101,7 +94,7 @@ const ModernChat: React.FC = () => {
     messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
   }, []);
 
-  useEffect(() => { scrollToBottom(); }, [messages, scrollToBottom]);
+  useEffect(() => { scrollToBottom(); }, [chat.messages, scrollToBottom]);
 
   useEffect(() => {
     if (textareaRef.current) {
@@ -125,21 +118,13 @@ const ModernChat: React.FC = () => {
     URL.revokeObjectURL(url);
   };
 
-  const handleLockedMode = () => {
-    setProModalReason("locked");
-    setProModalOpen(true);
-  };
+  const handleLockedMode = () => { setProModalReason("locked"); setProModalOpen(true); };
 
   const send = async () => {
     const text = input.trim();
     if (!text || isLoading) return;
 
-    if (!usage.canSend) {
-      setProModalReason("limit");
-      setProModalOpen(true);
-      return;
-    }
-
+    if (!usage.canSend) { setProModalReason("limit"); setProModalOpen(true); return; }
     usage.increment();
 
     const fileDataPromises = uploadedFiles.map(async (f) => ({
@@ -147,26 +132,32 @@ const ModernChat: React.FC = () => {
     }));
     const fileData = uploadedFiles.length > 0 ? await Promise.all(fileDataPromises) : undefined;
 
-    const userMsg: Message = {
+    const userMsg: ChatMessage = {
       id: crypto.randomUUID(), role: "user", content: text,
       files: uploadedFiles.map(f => ({ name: f.file.name, type: f.file.type, previewUrl: f.previewUrl })),
     };
-    setMessages(prev => [...prev, userMsg]);
+
+    // Ensure conversation exists
+    let convId = chat.activeConvId;
+    if (!convId) {
+      convId = await chat.createConversation(text.slice(0, 40), activeMode);
+    }
+
+    chat.setMessages(prev => [...prev, userMsg]);
     setInput("");
     setUploadedFiles([]);
     setIsLoading(true);
     if (textareaRef.current) textareaRef.current.style.height = "auto";
 
-    if (!activeConvId) {
-      const newConv: Conversation = { id: crypto.randomUUID(), title: text.slice(0, 40), createdAt: new Date() };
-      setConversations(prev => [newConv, ...prev]);
-      setActiveConvId(newConv.id);
-    }
+    // Save user message to DB
+    if (convId) chat.addMessage(convId, { role: "user", content: text, files: userMsg.files });
 
     if (activeMode === "image") {
       try {
         const imageUrl = await generateImage(text);
-        setMessages(prev => [...prev, { id: crypto.randomUUID(), role: "assistant", content: `Here's your generated image for: "${text}"`, imageUrl }]);
+        const assistantMsg: ChatMessage = { id: crypto.randomUUID(), role: "assistant", content: `Here's your generated image for: "${text}"`, imageUrl };
+        chat.setMessages(prev => [...prev, assistantMsg]);
+        if (convId) chat.addMessage(convId, { role: "assistant", content: assistantMsg.content, imageUrl });
       } catch (e: any) {
         toast({ title: "Image Error", description: e.message, variant: "destructive" });
       }
@@ -177,7 +168,7 @@ const ModernChat: React.FC = () => {
     let assistantContent = "";
     let thinkingContent = "";
     const assistantId = crypto.randomUUID();
-    const chatHistory: ChatMsg[] = [...messages, userMsg].map(m => ({ role: m.role, content: m.content }));
+    const chatHistory: ChatMsg[] = [...chat.messages, userMsg].map(m => ({ role: m.role, content: m.content }));
 
     try {
       await streamChat({
@@ -185,7 +176,7 @@ const ModernChat: React.FC = () => {
         onThinking: (chunk) => {
           if (!settings.showThinking) return;
           thinkingContent += chunk;
-          setMessages(prev => {
+          chat.setMessages(prev => {
             const exists = prev.find(m => m.id === assistantId);
             if (exists) return prev.map(m => m.id === assistantId ? { ...m, thinking: thinkingContent, isStreaming: true } : m);
             return [...prev, { id: assistantId, role: "assistant", content: "", thinking: thinkingContent, isStreaming: true }];
@@ -193,7 +184,7 @@ const ModernChat: React.FC = () => {
         },
         onDelta: (chunk) => {
           assistantContent += chunk;
-          setMessages(prev => {
+          chat.setMessages(prev => {
             const exists = prev.find(m => m.id === assistantId);
             if (exists) return prev.map(m => m.id === assistantId ? { ...m, content: assistantContent, isStreaming: true } : m);
             return [...prev, { id: assistantId, role: "assistant", content: assistantContent, isStreaming: true }];
@@ -203,12 +194,14 @@ const ModernChat: React.FC = () => {
         },
         onDone: () => {
           setIsLoading(false);
-          setMessages(prev => prev.map(m => m.id === assistantId ? { ...m, isStreaming: false } : m));
+          chat.setMessages(prev => prev.map(m => m.id === assistantId ? { ...m, isStreaming: false } : m));
           if (codeCanvasContent && assistantContent.includes("```")) setCodeCanvasContent(assistantContent);
           if (writingCanvasContent) setWritingCanvasContent(assistantContent);
           if (settings.autoTTS && assistantContent) {
             speakWithElevenLabs(assistantContent.slice(0, 2000), settings.voiceId).catch(() => speak(assistantContent));
           }
+          // Save assistant message to DB
+          if (convId) chat.addMessage(convId, { role: "assistant", content: assistantContent, thinking: thinkingContent || undefined });
         },
         onError: (err) => { toast({ title: "Error", description: err, variant: "destructive" }); setIsLoading(false); },
       });
@@ -223,8 +216,8 @@ const ModernChat: React.FC = () => {
     if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); send(); }
   };
 
-  const handleNewChat = () => { setMessages([]); setActiveConvId(null); stopSpeaking(); setCodeCanvasContent(null); setWritingCanvasContent(null); };
-  const handleDeleteConv = (id: string) => { setConversations(prev => prev.filter(c => c.id !== id)); if (activeConvId === id) handleNewChat(); };
+  const handleNewChat = () => { chat.newChat(); stopSpeaking(); setCodeCanvasContent(null); setWritingCanvasContent(null); };
+  const handleDeleteConv = (id: string) => { chat.deleteConversation(id); if (chat.activeConvId === id) handleNewChat(); };
 
   const toggleListening = () => {
     if (isListening) { recognitionRef.current?.stop(); setIsListening(false); return; }
@@ -268,50 +261,53 @@ const ModernChat: React.FC = () => {
       <RGBBackground modeColor={MODE_COLORS[activeMode] || "purple"} />
 
       <ChatSidebar
-        conversations={conversations} activeId={activeConvId}
-        onSelect={setActiveConvId} onNew={handleNewChat} onDelete={handleDeleteConv}
+        conversations={chat.conversations} activeId={chat.activeConvId}
+        onSelect={chat.setActiveConvId} onNew={handleNewChat} onDelete={handleDeleteConv}
         isOpen={sidebarOpen} onClose={() => setSidebarOpen(false)}
         onUpgrade={() => { setProModalReason("locked"); setProModalOpen(true); }}
       />
 
       <div className={cn("flex-1 flex flex-col min-w-0 relative z-10", showCanvas && "hidden md:flex")}>
-        {/* Header */}
-        <header className="flex items-center justify-between px-3 py-2 border-b border-border/20 glass-panel-strong sticky top-0 z-10">
-          <div className="flex items-center gap-2">
-            <Button variant="ghost" size="icon" className="h-8 w-8 hover:bg-primary/10" onClick={() => setSidebarOpen(!sidebarOpen)}>
-              <Menu className="h-4 w-4" />
+        {/* Header - Mobile Optimized */}
+        <header className="flex items-center justify-between px-2 sm:px-3 py-1.5 sm:py-2 border-b border-border/20 glass-panel-strong sticky top-0 z-10">
+          <div className="flex items-center gap-1.5 sm:gap-2">
+            <Button variant="ghost" size="icon" className="h-7 w-7 sm:h-8 sm:w-8 hover:bg-primary/10" onClick={() => setSidebarOpen(!sidebarOpen)}>
+              <Menu className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
             </Button>
-            <div className="h-8 w-8 rounded-xl bg-gradient-to-br from-primary to-primary/60 flex items-center justify-center animate-logo-pulse rgb-border">
-              <Sparkles className="h-4 w-4 text-primary-foreground" />
+            <div className="h-7 w-7 sm:h-8 sm:w-8 rounded-lg sm:rounded-xl bg-gradient-to-br from-primary to-primary/60 flex items-center justify-center animate-logo-pulse">
+              <Sparkles className="h-3.5 w-3.5 sm:h-4 sm:w-4 text-primary-foreground" />
             </div>
-            <div className="hidden sm:block">
-              <h1 className="text-sm font-bold font-['Space_Grotesk'] gradient-text leading-none">MahmudGPT</h1>
-              <p className="text-[9px] text-muted-foreground leading-none mt-0.5">World's Best AI Platform</p>
-            </div>
+            {!isMobile && (
+              <div>
+                <h1 className="text-sm font-bold font-['Space_Grotesk'] gradient-text leading-none">MahmudGPT</h1>
+                <p className="text-[8px] text-muted-foreground leading-none mt-0.5">World's Best AI</p>
+              </div>
+            )}
           </div>
-          <div className="flex items-center gap-1">
+          <div className="flex items-center gap-0.5 sm:gap-1">
             <ModeSelector activeMode={activeMode} onModeChange={setActiveMode} isPro={usage.isPro} onLockedMode={handleLockedMode} />
-            <Button variant="ghost" size="icon" className="h-8 w-8 hover:bg-primary/10" onClick={() => setVoiceChatOpen(true)} title="Voice Chat">
-              <Phone className="h-4 w-4" />
-            </Button>
-            <Button variant="ghost" size="icon" className="h-8 w-8 hover:bg-primary/10" onClick={() => setSettingsOpen(true)} title="Settings">
-              <Settings2 className="h-4 w-4" />
+            {!isMobile && (
+              <Button variant="ghost" size="icon" className="h-7 w-7 sm:h-8 sm:w-8 hover:bg-primary/10" onClick={() => setVoiceChatOpen(true)}>
+                <Phone className="h-3.5 w-3.5" />
+              </Button>
+            )}
+            <Button variant="ghost" size="icon" className="h-7 w-7 sm:h-8 sm:w-8 hover:bg-primary/10" onClick={() => setSettingsOpen(true)}>
+              <Settings2 className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
             </Button>
             <Button
               variant="ghost" size="icon"
-              className="h-8 w-8 hover:bg-destructive/10 text-muted-foreground hover:text-destructive"
+              className="h-7 w-7 sm:h-8 sm:w-8 hover:bg-destructive/10 text-muted-foreground hover:text-destructive"
               onClick={async () => { await supabase.auth.signOut(); navigate("/"); }}
-              title="Sign Out"
             >
-              <LogOut className="h-4 w-4" />
+              <LogOut className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
             </Button>
             {!usage.isPro && (
               <button
                 onClick={() => { setProModalReason("locked"); setProModalOpen(true); }}
-                className="ml-1 flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[10px] font-semibold shiny-button text-primary-foreground animate-upgrade-glow"
+                className="flex items-center gap-1 px-2 sm:px-3 py-1 sm:py-1.5 rounded-full text-[9px] sm:text-[10px] font-semibold shiny-button text-primary-foreground animate-upgrade-glow"
               >
-                <Crown className="h-3 w-3" />
-                <span className="hidden sm:inline">Upgrade</span>
+                <Crown className="h-2.5 w-2.5 sm:h-3 sm:w-3" />
+                <span className="hidden xs:inline sm:inline">Pro</span>
               </button>
             )}
           </div>
@@ -319,57 +315,55 @@ const ModernChat: React.FC = () => {
 
         {/* Messages */}
         <div ref={scrollContainerRef} className="flex-1 overflow-y-auto message-list">
-          {messages.length === 0 ? (
-            <div className="flex flex-col items-center justify-center h-full text-center px-4 gap-5">
+          {chat.messages.length === 0 ? (
+            <div className="flex flex-col items-center justify-center h-full text-center px-3 sm:px-4 gap-4 sm:gap-5">
               {/* Hero Logo */}
               <div className="relative">
-                <div className="h-20 w-20 sm:h-24 sm:w-24 rounded-3xl bg-gradient-to-br from-primary via-primary/80 to-primary/50 flex items-center justify-center animate-hero-glow rgb-border">
-                  <Sparkles className="h-10 w-10 sm:h-12 sm:w-12 text-primary-foreground animate-float" />
+                <div className="h-16 w-16 sm:h-20 sm:w-20 md:h-24 md:w-24 rounded-2xl sm:rounded-3xl bg-gradient-to-br from-primary via-primary/80 to-primary/50 flex items-center justify-center animate-hero-glow rgb-border">
+                  <Sparkles className="h-8 w-8 sm:h-10 sm:w-10 md:h-12 md:w-12 text-primary-foreground animate-float" />
                 </div>
-                <div className="absolute -top-1 -right-1 h-5 w-5 rounded-full bg-gradient-to-br from-primary to-primary/60 flex items-center justify-center animate-pulse">
-                  <Zap className="h-3 w-3 text-primary-foreground" />
+                <div className="absolute -top-1 -right-1 h-4 w-4 sm:h-5 sm:w-5 rounded-full bg-gradient-to-br from-primary to-primary/60 flex items-center justify-center animate-pulse">
+                  <Zap className="h-2 w-2 sm:h-3 sm:w-3 text-primary-foreground" />
                 </div>
               </div>
 
-              {/* Hero Text */}
               <div>
-                <h2 className="text-2xl sm:text-3xl font-bold mb-2 font-['Space_Grotesk'] gradient-text">MahmudGPT</h2>
-                <p className="text-xs sm:text-sm text-muted-foreground max-w-sm">
+                <h2 className="text-xl sm:text-2xl md:text-3xl font-bold mb-1.5 font-['Space_Grotesk'] gradient-text">MahmudGPT</h2>
+                <p className="text-[10px] sm:text-xs text-muted-foreground max-w-xs sm:max-w-sm">
                   Fast · Reasoning · Creative · Analytical · Elite
                 </p>
               </div>
 
               {/* Suggestion Grid */}
-              <div className="grid grid-cols-2 gap-2.5 max-w-sm w-full">
+              <div className="grid grid-cols-2 gap-2 max-w-xs sm:max-w-sm w-full">
                 {HERO_SUGGESTIONS.map((s) => (
                   <button
                     key={s.text}
                     onClick={() => setInput(s.text)}
-                    className="text-left text-[11px] sm:text-xs p-3 rounded-xl glass-panel-strong hover:border-primary/50 transition-all text-muted-foreground hover:text-foreground suggestion-card premium-card group"
+                    className="text-left text-[10px] sm:text-[11px] p-2.5 sm:p-3 rounded-xl glass-panel-strong hover:border-primary/50 transition-all text-muted-foreground hover:text-foreground suggestion-card premium-card group"
                   >
-                    <span className="text-lg block mb-1 group-hover:scale-110 transition-transform inline-block">{s.emoji}</span>
-                    <span className="block">{s.text}</span>
+                    <span className="text-base sm:text-lg block mb-0.5 group-hover:scale-110 transition-transform inline-block">{s.emoji}</span>
+                    <span className="block leading-tight">{s.text}</span>
                   </button>
                 ))}
               </div>
 
-              {/* Upgrade CTA in empty state */}
               {!usage.isPro && (
-                <div className="flex flex-col items-center gap-2 mt-2">
-                  <p className="text-[10px] text-muted-foreground/60">{usage.remaining} of {usage.limit} free messages remaining today</p>
+                <div className="flex flex-col items-center gap-1.5 mt-1">
+                  <p className="text-[9px] sm:text-[10px] text-muted-foreground/60">{usage.remaining} of {usage.limit} free messages today</p>
                   <button
                     onClick={() => { setProModalReason("locked"); setProModalOpen(true); }}
-                    className="flex items-center gap-2 px-5 py-2 rounded-full text-xs font-semibold shiny-button text-primary-foreground animate-upgrade-glow"
+                    className="flex items-center gap-1.5 px-4 sm:px-5 py-1.5 sm:py-2 rounded-full text-[10px] sm:text-xs font-semibold shiny-button text-primary-foreground animate-upgrade-glow"
                   >
-                    <Crown className="h-3.5 w-3.5" />
-                    Unlock Pro — Unlimited Access
+                    <Crown className="h-3 w-3" />
+                    Unlock Pro
                   </button>
                 </div>
               )}
             </div>
           ) : (
             <div className={fontSize}>
-              {messages.map(msg => (
+              {chat.messages.map(msg => (
                 <MessageBubble
                   key={msg.id} message={msg}
                   onSpeak={handleSpeak}
@@ -378,7 +372,7 @@ const ModernChat: React.FC = () => {
                   onDownloadReport={activeMode === "deep-research" ? downloadReport : undefined}
                 />
               ))}
-              {isLoading && !messages.find(m => m.role === "assistant" && m.isStreaming) && (
+              {isLoading && !chat.messages.find(m => m.role === "assistant" && m.isStreaming) && (
                 <div className="px-4 py-6 flex justify-center">
                   <div className="typing-indicator"><span /><span /><span /></div>
                 </div>
@@ -390,21 +384,21 @@ const ModernChat: React.FC = () => {
 
         {showScrollBtn && (
           <div className="absolute bottom-28 left-1/2 -translate-x-1/2 z-10">
-            <Button variant="secondary" size="icon" className="rounded-full shadow-lg h-8 w-8 glass-panel" onClick={scrollToBottom}>
-              <ArrowDown className="h-4 w-4" />
+            <Button variant="secondary" size="icon" className="rounded-full shadow-lg h-7 w-7 sm:h-8 sm:w-8 glass-panel" onClick={scrollToBottom}>
+              <ArrowDown className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
             </Button>
           </div>
         )}
 
-        {/* Input */}
-        <div className="border-t border-border/20 glass-panel-strong p-2 sm:p-3">
+        {/* Input - Mobile Optimized */}
+        <div className="border-t border-border/20 glass-panel-strong p-1.5 sm:p-2 md:p-3">
           <div className="max-w-3xl mx-auto">
             {uploadedFiles.length > 0 && (
-              <div className="mb-2">
+              <div className="mb-1.5">
                 <FileUpload files={uploadedFiles} onFilesChange={setUploadedFiles} />
               </div>
             )}
-            <div className="flex items-end gap-1.5 bg-accent/20 rounded-2xl border border-border/30 px-2 sm:px-3 py-1.5 glow-border input-glow backdrop-blur-sm premium-input">
+            <div className="flex items-end gap-1 sm:gap-1.5 bg-accent/20 rounded-xl sm:rounded-2xl border border-border/30 px-1.5 sm:px-2 md:px-3 py-1 sm:py-1.5 glow-border input-glow backdrop-blur-sm premium-input">
               {uploadedFiles.length === 0 && (
                 <FileUpload files={uploadedFiles} onFilesChange={setUploadedFiles} />
               )}
@@ -415,19 +409,19 @@ const ModernChat: React.FC = () => {
                 onKeyDown={handleKeyDown}
                 placeholder="Message MahmudGPT..."
                 rows={1}
-                className="flex-1 bg-transparent border-none outline-none resize-none text-sm py-1.5 placeholder:text-muted-foreground/50 max-h-[160px]"
+                className="flex-1 bg-transparent border-none outline-none resize-none text-[13px] sm:text-sm py-1.5 placeholder:text-muted-foreground/50 max-h-[120px] sm:max-h-[160px]"
               />
               <div className="flex items-center gap-0.5 pb-0.5">
                 <Button
                   variant="ghost" size="icon"
-                  className={cn("h-8 w-8 rounded-full hover:bg-primary/10", isListening && "text-destructive bg-destructive/10 animate-pulse")}
+                  className={cn("h-7 w-7 sm:h-8 sm:w-8 rounded-full hover:bg-primary/10", isListening && "text-destructive bg-destructive/10 animate-pulse")}
                   onClick={toggleListening}
                 >
-                  {isListening ? <MicOff className="h-4 w-4" /> : <Mic className="h-4 w-4" />}
+                  {isListening ? <MicOff className="h-3.5 w-3.5" /> : <Mic className="h-3.5 w-3.5 sm:h-4 sm:w-4" />}
                 </Button>
                 <button
                   className={cn(
-                    "h-8 w-8 rounded-full flex items-center justify-center transition-all",
+                    "h-7 w-7 sm:h-8 sm:w-8 rounded-full flex items-center justify-center transition-all",
                     input.trim()
                       ? "shiny-button text-primary-foreground send-button-active"
                       : "bg-muted text-muted-foreground"
@@ -435,16 +429,16 @@ const ModernChat: React.FC = () => {
                   onClick={send}
                   disabled={!input.trim() || isLoading}
                 >
-                  <Send className="h-4 w-4" />
+                  <Send className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
                 </button>
               </div>
             </div>
-            <div className="flex items-center justify-center gap-2 mt-1.5">
-              <p className="text-[9px] text-muted-foreground/40">
-                MahmudGPT — World's Best AI Platform
+            <div className="flex items-center justify-center gap-1.5 mt-1">
+              <p className="text-[8px] sm:text-[9px] text-muted-foreground/40">
+                MahmudGPT — World's Best AI
               </p>
               {!usage.isPro && (
-                <span className="text-[9px] text-muted-foreground/40">• {usage.count}/{usage.limit}</span>
+                <span className="text-[8px] sm:text-[9px] text-muted-foreground/40">• {usage.count}/{usage.limit}</span>
               )}
             </div>
           </div>
