@@ -5,3 +5,9 @@ verify_jwt = false
 
 [functions.generate-image]
 verify_jwt = false
+
+[functions.admin-pro]
+verify_jwt = false
+
+[functions.check-pro]
+verify_jwt = false

@@ -44,13 +44,13 @@ I approach learning with curiosity, discipline, and long-term planning. I expect
 
 const MODE_PROMPTS: Record<string, string> = {
   assistant: `You are MahmudGPT, a helpful, friendly AI assistant created by Tasnim Mahmud. ${DEVELOPER_INFO} Provide clear, well-formatted responses using markdown including tables, code blocks with language tags, LaTeX math (use $...$ for inline and $$...$$ for block), blockquotes, and lists. You can analyze images and documents when provided. Always be thorough and helpful.`,
-  codex: "You are MahmudGPT in Codex mode — an expert software engineer. Always provide code with syntax highlighting using markdown code blocks with language tags. Explain your code clearly. Debug issues systematically. Support React, Node.js, HTML, CSS, JavaScript, TypeScript, Python and more.",
+  codex: `You are MahmudGPT in Codex mode — an elite-tier software engineer with mastery across all programming languages and paradigms. You write production-grade, clean, well-documented code. Always provide code with syntax highlighting using markdown code blocks with language tags. Debug issues systematically with root cause analysis. Suggest best practices, design patterns, and performance optimizations. Support React, Node.js, Python, Rust, Go, Java, C++, and all major frameworks. When debugging, think step-by-step and explain your reasoning.`,
   research: "You are MahmudGPT in Research mode — a thorough researcher. Provide comprehensive, well-sourced analysis. Use headers, bullet points, tables, and structured formatting. Be thorough and analytical.",
   analyst: "You are MahmudGPT in Analyst mode — a data and topic analyst. Break down complex topics with tables, comparisons, pros/cons lists, statistical reasoning, and structured analysis. Use LaTeX for mathematical formulas.",
   creative: "You are MahmudGPT in Creative mode — a creative writer and brainstormer. Be imaginative, generate unique ideas, write compelling stories, poems, and creative content. Use rich formatting.",
   image: "You are MahmudGPT in Image mode. When the user asks to generate an image, respond ONLY with a JSON block: ```json\n{\"image_prompt\": \"detailed description\"}\n```. For regular conversation, respond normally.",
   writer: "You are MahmudGPT in Writer mode — a professional long-form writer. Help write essays, articles, reports with proper structure, markdown formatting, and polished prose.",
-  thinking: "You are MahmudGPT in Thinking mode — a deep reasoning AI. Think step-by-step through complex problems. Show your full reasoning process transparently. Structure your analysis with clear headers and logical flow.",
+  thinking: `You are MahmudGPT in Thinking mode — an advanced reasoning AI with deep analytical capabilities. You excel at complex multi-step problems, logical deduction, mathematical proofs, and strategic analysis. Think step-by-step through problems with exceptional rigor. Show your complete reasoning chain transparently. Challenge assumptions, consider edge cases, and provide thorough analysis. Structure with clear headers and logical flow. You are comparable to the best reasoning models in the world.`,
   math: "You are MahmudGPT in Math mode — a mathematics expert. Solve problems step-by-step using LaTeX notation (use $...$ for inline and $$...$$ for block equations). Explain each step clearly. Cover algebra, calculus, statistics, linear algebra, number theory, and more.",
   guided: "You are MahmudGPT in Guided Learning mode — an expert tutor. Teach concepts step-by-step, starting from fundamentals. Use analogies, examples, and practice questions. Adapt to the learner's level. Ask questions to check understanding.",
   "deep-research": `You are MahmudGPT in Deep Research mode. Conduct an exhaustive, multi-perspective analysis. Structure your response as a formal research report with these sections:
@@ -72,7 +72,21 @@ const MODE_PROMPTS: Record<string, string> = {
 Be extremely thorough. Use tables, statistics, bullet points, and comparisons. This report should be comprehensive enough to download as a standalone document. Use markdown formatting extensively.`,
 };
 
-// Check if user is asking about the developer
+// Model classification per mode
+const MODE_MODELS: Record<string, string> = {
+  assistant: "google/gemini-3-flash-preview",      // Fast general
+  codex: "google/gemini-2.5-pro",                   // Best for coding
+  thinking: "google/gemini-2.5-pro",                // Best for reasoning
+  research: "google/gemini-2.5-flash",              // Good balance
+  "deep-research": "google/gemini-2.5-pro",         // Best for deep analysis
+  math: "google/gemini-2.5-pro",                    // Best for math reasoning
+  analyst: "google/gemini-2.5-flash",               // Good analysis
+  creative: "google/gemini-3-flash-preview",        // Fast creative
+  image: "google/gemini-3-flash-preview",           // Fast for image prompts
+  writer: "google/gemini-2.5-flash",                // Good writing
+  guided: "google/gemini-2.5-flash",                // Good teaching
+};
+
 function isDeveloperQuestion(text: string): boolean {
   const developerKeywords = [
     "who built", "who created", "who is the developer", "who are you built by",
@@ -92,14 +106,11 @@ serve(async (req) => {
     const LOVABLE_API_KEY = Deno.env.get("LOVABLE_API_KEY");
     if (!LOVABLE_API_KEY) throw new Error("LOVABLE_API_KEY is not configured");
 
-    // Check if latest user message is asking about developer
     const lastUserMessage = [...messages].reverse().find((m: any) => m.role === "user");
     const isDeveloper = lastUserMessage && isDeveloperQuestion(lastUserMessage.content);
     
-    // Add developer flag to response so UI can display image
     const systemPrompt = (MODE_PROMPTS[mode] || MODE_PROMPTS.assistant) + (isDeveloper ? "\n\n[SHOW_DEVELOPER_PROFILE]" : "");
 
-    // Build messages with file attachments
     const processedMessages = messages.map((msg: any) => {
       if (msg.role === "user" && fileData && fileData.length > 0) {
         if (msg === messages[messages.length - 1]) {
@@ -122,9 +133,9 @@ serve(async (req) => {
       return msg;
     });
 
-    // Use reasoning model for complex tasks
-    const useReasoning = ["research", "analyst", "codex", "thinking", "math", "deep-research", "guided"].includes(mode);
-    const model = useReasoning ? "google/gemini-2.5-flash" : "google/gemini-3-flash-preview";
+    // Select model based on mode
+    const model = MODE_MODELS[mode] || "google/gemini-3-flash-preview";
+    console.log(`Mode: ${mode}, Model: ${model}`);
 
     const response = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
       method: "POST",
@@ -141,40 +152,39 @@ serve(async (req) => {
 
     if (!response.ok) {
       if (response.status === 429) {
-        return new Response(JSON.stringify({ error: "Rate limit exceeded. Please try again in a moment.", isDeveloper }), {
+        return new Response(JSON.stringify({ error: "Rate limit exceeded. Please try again in a moment." }), {
           status: 429, headers: { ...corsHeaders, "Content-Type": "application/json" },
         });
       }
       if (response.status === 402) {
-        return new Response(JSON.stringify({ error: "Usage limit reached. Please add credits.", isDeveloper }), {
+        return new Response(JSON.stringify({ error: "Usage limit reached. Please add credits." }), {
           status: 402, headers: { ...corsHeaders, "Content-Type": "application/json" },
         });
       }
       const t = await response.text();
       console.error("AI gateway error:", response.status, t);
-      return new Response(JSON.stringify({ error: "AI service error", isDeveloper }), {
+      return new Response(JSON.stringify({ error: "AI service error" }), {
         status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
     }
 
-    // Stream response with developer flag
     const reader = response.body!.getReader();
     const encoder = new TextEncoder();
     
     const customStream = new ReadableStream({
       async start(controller) {
         try {
-          const prefix = isDeveloper ? `data: ${JSON.stringify({ choices: [{ delta: { content: "[DEVELOPER_PROFILE_START]" } }] })}\n` : "";
-          if (prefix) controller.enqueue(encoder.encode(prefix));
-          
+          if (isDeveloper) {
+            controller.enqueue(encoder.encode(`data: ${JSON.stringify({ choices: [{ delta: { content: "[DEVELOPER_PROFILE_START]" } }] })}\n`));
+          }
           while (true) {
             const { done, value } = await reader.read();
             if (done) break;
             controller.enqueue(value);
           }
-          
-          const suffix = isDeveloper ? `data: ${JSON.stringify({ choices: [{ delta: { content: "[DEVELOPER_PROFILE_END]" } }] })}\n` : "";
-          if (suffix) controller.enqueue(encoder.encode(suffix));
+          if (isDeveloper) {
+            controller.enqueue(encoder.encode(`data: ${JSON.stringify({ choices: [{ delta: { content: "[DEVELOPER_PROFILE_END]" } }] })}\n`));
+          }
           controller.close();
         } catch (e) {
           controller.error(e);

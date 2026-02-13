@@ -16,6 +16,7 @@ serve(async (req) => {
 
     console.log("Generating image for prompt:", prompt);
 
+    // Use the next-gen image model for better quality
     const response = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
       method: "POST",
       headers: {
@@ -23,8 +24,8 @@ serve(async (req) => {
         "Content-Type": "application/json",
       },
       body: JSON.stringify({
-        model: "google/gemini-2.5-flash-image",
-        messages: [{ role: "user", content: `Generate an image: ${prompt}` }],
+        model: "google/gemini-3-pro-image-preview",
+        messages: [{ role: "user", content: `Generate a high-quality, detailed, professional image: ${prompt}. Make it visually stunning with great composition, lighting, and detail.` }],
         modalities: ["image", "text"],
       }),
     });
