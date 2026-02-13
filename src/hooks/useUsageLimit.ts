@@ -1,4 +1,5 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
+import { supabase } from "@/integrations/supabase/client";
 
 const FREE_DAILY_LIMIT = 30;
 const STORAGE_KEY = "mahmudai-usage";
@@ -21,7 +22,33 @@ export function useUsageLimit() {
     }
   });
 
-  const [isPro] = useState(() => localStorage.getItem("mahmudai-pro") === "true");
+  const [isPro, setIsPro] = useState(false);
+  const [proLoading, setProLoading] = useState(true);
+
+  // Check pro status from database
+  const checkProStatus = useCallback(async () => {
+    try {
+      const { data: { session } } = await supabase.auth.getSession();
+      if (!session) { setIsPro(false); setProLoading(false); return; }
+
+      const resp = await fetch(`${import.meta.env.VITE_SUPABASE_URL}/functions/v1/check-pro`, {
+        headers: {
+          Authorization: `Bearer ${session.access_token}`,
+          "Content-Type": "application/json",
+        },
+      });
+      const data = await resp.json();
+      setIsPro(!!data.isPro);
+    } catch {
+      setIsPro(false);
+    } finally {
+      setProLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    checkProStatus();
+  }, [checkProStatus]);
 
   useEffect(() => {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(usage));
@@ -39,5 +66,5 @@ export function useUsageLimit() {
     });
   };
 
-  return { count: usage.count, limit: FREE_DAILY_LIMIT, canSend, remaining, isPro, increment };
+  return { count: usage.count, limit: FREE_DAILY_LIMIT, canSend, remaining, isPro, increment, proLoading, refreshPro: checkProStatus };
 }
