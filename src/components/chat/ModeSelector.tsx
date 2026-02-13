@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { Plus, MessageSquare, Code, Search, BarChart3, Lightbulb, Image, Pencil, Brain, Calculator, GraduationCap, FileSearch, X } from "lucide-react";
+import { Plus, MessageSquare, Code, Search, BarChart3, Lightbulb, Image, Pencil, Brain, Calculator, GraduationCap, FileSearch, X, Lock } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 export type AiMode = "assistant" | "codex" | "research" | "analyst" | "creative" | "image" | "writer" | "thinking" | "math" | "guided" | "deep-research";
@@ -10,14 +10,15 @@ interface ModeConfig {
   icon: React.ElementType;
   description: string;
   color: string;
+  pro?: boolean;
 }
 
 export const AI_MODES: ModeConfig[] = [
   { id: "assistant", label: "Assistant", icon: MessageSquare, description: "General-purpose AI assistant", color: "text-blue-400" },
-  { id: "codex", label: "Codex", icon: Code, description: "Code generation & debugging", color: "text-green-400" },
-  { id: "thinking", label: "Thinking", icon: Brain, description: "Deep reasoning with visible thought process", color: "text-purple-400" },
+  { id: "codex", label: "Codex", icon: Code, description: "Code generation & debugging", color: "text-green-400", pro: true },
+  { id: "thinking", label: "Thinking", icon: Brain, description: "Deep reasoning with visible thought process", color: "text-purple-400", pro: true },
   { id: "research", label: "Research", icon: Search, description: "Research & analysis", color: "text-cyan-400" },
-  { id: "deep-research", label: "Deep Research", icon: FileSearch, description: "Multi-source research with downloadable report", color: "text-orange-400" },
+  { id: "deep-research", label: "Deep Research", icon: FileSearch, description: "Multi-source research with downloadable report", color: "text-orange-400", pro: true },
   { id: "math", label: "Math", icon: Calculator, description: "Mathematical problem solving with LaTeX", color: "text-yellow-400" },
   { id: "analyst", label: "Analyst", icon: BarChart3, description: "Data & topic analysis", color: "text-rose-400" },
   { id: "creative", label: "Creative", icon: Lightbulb, description: "Creative writing & brainstorming", color: "text-pink-400" },
@@ -43,12 +44,24 @@ export const MODE_SYSTEM_PROMPTS: Record<AiMode, string> = {
 interface Props {
   activeMode: AiMode;
   onModeChange: (mode: AiMode) => void;
+  isPro?: boolean;
+  onLockedMode?: () => void;
 }
 
-const ModeSelector: React.FC<Props> = ({ activeMode, onModeChange }) => {
+const ModeSelector: React.FC<Props> = ({ activeMode, onModeChange, isPro = false, onLockedMode }) => {
   const [isOpen, setIsOpen] = useState(false);
   const activeConfig = AI_MODES.find(m => m.id === activeMode)!;
   const ActiveIcon = activeConfig.icon;
+
+  const handleSelect = (mode: ModeConfig) => {
+    if (mode.pro && !isPro) {
+      onLockedMode?.();
+      setIsOpen(false);
+      return;
+    }
+    onModeChange(mode.id);
+    setIsOpen(false);
+  };
 
   return (
     <div className="relative">
@@ -82,25 +95,30 @@ const ModeSelector: React.FC<Props> = ({ activeMode, onModeChange }) => {
             <div className="grid grid-cols-1 gap-0.5">
               {AI_MODES.map((mode) => {
                 const Icon = mode.icon;
+                const locked = mode.pro && !isPro;
                 return (
                   <button
                     key={mode.id}
-                    onClick={() => { onModeChange(mode.id); setIsOpen(false); }}
+                    onClick={() => handleSelect(mode)}
                     className={cn(
                       "flex items-center gap-3 w-full px-3 py-2.5 rounded-lg text-left transition-all",
                       activeMode === mode.id
                         ? "bg-primary/10 text-foreground"
+                        : locked
+                        ? "opacity-60 hover:bg-accent text-muted-foreground"
                         : "hover:bg-accent text-muted-foreground hover:text-foreground"
                     )}
                   >
                     <Icon className={cn("h-4 w-4 flex-shrink-0", mode.color)} />
-                    <div className="min-w-0">
+                    <div className="min-w-0 flex-1">
                       <p className="text-xs font-medium truncate">{mode.label}</p>
                       <p className="text-[10px] text-muted-foreground truncate">{mode.description}</p>
                     </div>
-                    {activeMode === mode.id && (
+                    {locked ? (
+                      <Lock className="h-3.5 w-3.5 text-muted-foreground ml-auto flex-shrink-0" />
+                    ) : activeMode === mode.id ? (
                       <span className="ml-auto text-[10px] font-medium text-primary">Active</span>
-                    )}
+                    ) : null}
                   </button>
                 );
               })}

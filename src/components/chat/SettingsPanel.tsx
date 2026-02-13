@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from "react";
-import { X, User, Palette, Volume2, Brain, Save } from "lucide-react";
+import { X, User, Palette, Volume2, Brain, Save, Zap } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
@@ -12,6 +12,8 @@ export interface UserSettings {
   showThinking: boolean;
   streamSpeed: "fast" | "normal" | "slow";
   fontSize: "sm" | "base" | "lg";
+  theme: "dark" | "neon" | "emerald";
+  animationsEnabled: boolean;
 }
 
 const DEFAULT_SETTINGS: UserSettings = {
@@ -23,6 +25,8 @@ const DEFAULT_SETTINGS: UserSettings = {
   showThinking: true,
   streamSpeed: "normal",
   fontSize: "base",
+  theme: "dark",
+  animationsEnabled: true,
 };
 
 const VOICES = [
@@ -36,14 +40,23 @@ const VOICES = [
   { id: "Xb7hH8MSUJpSbSDYk0k2", name: "Alice" },
 ];
 
+const THEMES = [
+  { id: "dark" as const, label: "Dark", color: "bg-[hsl(240,15%,7%)]" },
+  { id: "neon" as const, label: "Neon", color: "bg-[hsl(280,60%,10%)]" },
+  { id: "emerald" as const, label: "Emerald", color: "bg-[hsl(160,40%,8%)]" },
+];
+
 interface Props {
   isOpen: boolean;
   onClose: () => void;
   settings: UserSettings;
   onSave: (settings: UserSettings) => void;
+  usageCount?: number;
+  usageLimit?: number;
+  isPro?: boolean;
 }
 
-const SettingsPanel: React.FC<Props> = ({ isOpen, onClose, settings, onSave }) => {
+const SettingsPanel: React.FC<Props> = ({ isOpen, onClose, settings, onSave, usageCount = 0, usageLimit = 30, isPro = false }) => {
   const [local, setLocal] = useState<UserSettings>(settings);
   const [activeTab, setActiveTab] = useState<"profile" | "voice" | "ai" | "appearance">("profile");
 
@@ -66,6 +79,26 @@ const SettingsPanel: React.FC<Props> = ({ isOpen, onClose, settings, onSave }) =
         <div className="flex items-center justify-between px-5 py-4 border-b border-border">
           <h2 className="text-lg font-semibold font-['Space_Grotesk']">Settings</h2>
           <Button variant="ghost" size="icon" onClick={onClose}><X className="h-4 w-4" /></Button>
+        </div>
+
+        {/* Usage Counter */}
+        <div className="px-5 py-3 border-b border-border">
+          <div className="flex items-center justify-between mb-1.5">
+            <span className="text-xs text-muted-foreground">Daily Usage</span>
+            {isPro ? (
+              <span className="text-[10px] font-medium text-primary flex items-center gap-1"><Zap className="h-3 w-3" /> Pro — Unlimited</span>
+            ) : (
+              <span className="text-[10px] font-medium">{usageCount} / {usageLimit}</span>
+            )}
+          </div>
+          {!isPro && (
+            <div className="w-full h-1.5 rounded-full bg-accent overflow-hidden">
+              <div
+                className="h-full rounded-full bg-primary transition-all duration-500"
+                style={{ width: `${Math.min((usageCount / usageLimit) * 100, 100)}%` }}
+              />
+            </div>
+          )}
         </div>
 
         <div className="flex border-b border-border">
@@ -131,17 +164,37 @@ const SettingsPanel: React.FC<Props> = ({ isOpen, onClose, settings, onSave }) =
             </>
           )}
           {activeTab === "appearance" && (
-            <div>
-              <label className="text-xs font-medium mb-1 block">Font Size</label>
-              <div className="flex gap-2">
-                {(["sm", "base", "lg"] as const).map(s => (
-                  <button key={s} onClick={() => setLocal({ ...local, fontSize: s })} className={cn(
-                    "flex-1 py-2 rounded-lg text-xs border transition-all",
-                    local.fontSize === s ? "border-primary bg-primary/10 text-primary" : "border-border hover:border-primary/50"
-                  )}>{s === "sm" ? "Small" : s === "base" ? "Medium" : "Large"}</button>
-                ))}
+            <>
+              <div>
+                <label className="text-xs font-medium mb-2 block">Theme</label>
+                <div className="flex gap-2">
+                  {THEMES.map(t => (
+                    <button key={t.id} onClick={() => setLocal({ ...local, theme: t.id })} className={cn(
+                      "flex-1 py-3 rounded-lg text-xs border transition-all flex flex-col items-center gap-1.5",
+                      local.theme === t.id ? "border-primary bg-primary/10 text-primary" : "border-border hover:border-primary/50"
+                    )}>
+                      <div className={cn("h-6 w-6 rounded-full border border-border", t.color)} />
+                      {t.label}
+                    </button>
+                  ))}
+                </div>
               </div>
-            </div>
+              <div>
+                <label className="text-xs font-medium mb-1 block">Font Size</label>
+                <div className="flex gap-2">
+                  {(["sm", "base", "lg"] as const).map(s => (
+                    <button key={s} onClick={() => setLocal({ ...local, fontSize: s })} className={cn(
+                      "flex-1 py-2 rounded-lg text-xs border transition-all",
+                      local.fontSize === s ? "border-primary bg-primary/10 text-primary" : "border-border hover:border-primary/50"
+                    )}>{s === "sm" ? "Small" : s === "base" ? "Medium" : "Large"}</button>
+                  ))}
+                </div>
+              </div>
+              <label className="flex items-center gap-2 text-sm cursor-pointer">
+                <input type="checkbox" checked={local.animationsEnabled} onChange={e => setLocal({ ...local, animationsEnabled: e.target.checked })} className="accent-primary" />
+                Enable animations
+              </label>
+            </>
           )}
         </div>
 
