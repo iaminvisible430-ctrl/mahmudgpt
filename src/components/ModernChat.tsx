@@ -14,6 +14,8 @@ import VoiceChat from "./chat/VoiceChat";
 import SettingsPanel, { DEFAULT_SETTINGS, type UserSettings } from "./chat/SettingsPanel";
 import RGBBackground from "./RGBBackground";
 import FloatingBadge from "./FloatingBadge";
+import ProPlanModal from "./ProPlanModal";
+import { useUsageLimit } from "@/hooks/useUsageLimit";
 import { useToast } from "@/hooks/use-toast";
 
 interface Message extends ChatMsg {
@@ -45,6 +47,8 @@ const ModernChat: React.FC = () => {
   const [uploadedFiles, setUploadedFiles] = useState<UploadedFile[]>([]);
   const [voiceChatOpen, setVoiceChatOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [proModalOpen, setProModalOpen] = useState(false);
+  const [proModalReason, setProModalReason] = useState<"limit" | "locked">("limit");
   const [settings, setSettings] = useState<UserSettings>(() => {
     try { return { ...DEFAULT_SETTINGS, ...JSON.parse(localStorage.getItem("mahmudgpt-settings") || "{}") }; } catch { return DEFAULT_SETTINGS; }
   });
@@ -54,8 +58,17 @@ const ModernChat: React.FC = () => {
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const recognitionRef = useRef<SpeechRecognition | null>(null);
   const { toast } = useToast();
+  const usage = useUsageLimit();
 
   useEffect(() => { document.documentElement.classList.add("dark"); }, []);
+
+  // Apply theme
+  useEffect(() => {
+    const root = document.documentElement;
+    root.classList.remove("theme-neon", "theme-emerald");
+    if (settings.theme === "neon") root.classList.add("theme-neon");
+    if (settings.theme === "emerald") root.classList.add("theme-emerald");
+  }, [settings.theme]);
 
   const saveSettings = (s: UserSettings) => {
     setSettings(s);
@@ -90,9 +103,22 @@ const ModernChat: React.FC = () => {
     URL.revokeObjectURL(url);
   };
 
+  const handleLockedMode = () => {
+    setProModalReason("locked");
+    setProModalOpen(true);
+  };
+
   const send = async () => {
     const text = input.trim();
     if (!text || isLoading) return;
+
+    if (!usage.canSend) {
+      setProModalReason("limit");
+      setProModalOpen(true);
+      return;
+    }
+
+    usage.increment();
 
     const fileDataPromises = uploadedFiles.map(async (f) => ({
       name: f.file.name, type: f.file.type, base64: await fileToBase64(f.file),
@@ -241,7 +267,7 @@ const ModernChat: React.FC = () => {
             </div>
           </div>
           <div className="flex items-center gap-0.5">
-            <ModeSelector activeMode={activeMode} onModeChange={setActiveMode} />
+            <ModeSelector activeMode={activeMode} onModeChange={setActiveMode} isPro={usage.isPro} onLockedMode={handleLockedMode} />
             <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => setVoiceChatOpen(true)} title="Voice Chat">
               <Phone className="h-4 w-4" />
             </Button>
@@ -269,6 +295,9 @@ const ModernChat: React.FC = () => {
                   </button>
                 ))}
               </div>
+              {!usage.isPro && (
+                <p className="text-[9px] text-muted-foreground/50">{usage.remaining} messages remaining today</p>
+              )}
             </div>
           ) : (
             <div className={fontSize}>
@@ -329,7 +358,10 @@ const ModernChat: React.FC = () => {
                 </Button>
               </div>
             </div>
-            <p className="text-[9px] text-muted-foreground/50 text-center mt-1">Mahmud AI — Intelligent Beyond Limits</p>
+            <p className="text-[9px] text-muted-foreground/50 text-center mt-1">
+              Mahmud AI — Intelligent Beyond Limits
+              {!usage.isPro && <span className="ml-2">• {usage.count}/{usage.limit} used</span>}
+            </p>
           </div>
         </div>
       </div>
@@ -344,7 +376,12 @@ const ModernChat: React.FC = () => {
 
       {/* Overlays */}
       <VoiceChat onSpeakText={handleVoiceSpeak} isOpen={voiceChatOpen} onClose={() => setVoiceChatOpen(false)} />
-      <SettingsPanel isOpen={settingsOpen} onClose={() => setSettingsOpen(false)} settings={settings} onSave={saveSettings} />
+      <SettingsPanel
+        isOpen={settingsOpen} onClose={() => setSettingsOpen(false)}
+        settings={settings} onSave={saveSettings}
+        usageCount={usage.count} usageLimit={usage.limit} isPro={usage.isPro}
+      />
+      <ProPlanModal isOpen={proModalOpen} onClose={() => setProModalOpen(false)} reason={proModalReason} />
       
       <FloatingBadge />
     </div>

@@ -76,6 +76,56 @@
     --glow-secondary: 200 80% 65%;
     --glow-accent: 320 80% 65%;
   }
+
+  .theme-neon {
+    --background: 280 30% 4%;
+    --foreground: 280 10% 92%;
+    --card: 280 25% 7%;
+    --card-foreground: 280 10% 92%;
+    --popover: 280 25% 7%;
+    --popover-foreground: 280 10% 92%;
+    --primary: 300 80% 60%;
+    --primary-foreground: 280 30% 4%;
+    --secondary: 280 20% 12%;
+    --secondary-foreground: 280 10% 85%;
+    --muted: 280 20% 12%;
+    --muted-foreground: 280 10% 55%;
+    --accent: 280 20% 14%;
+    --accent-foreground: 280 10% 85%;
+    --destructive: 0 62% 45%;
+    --destructive-foreground: 0 0% 100%;
+    --border: 280 20% 14%;
+    --input: 280 20% 14%;
+    --ring: 300 80% 60%;
+    --glow-primary: 300 80% 60%;
+    --glow-secondary: 260 80% 65%;
+    --glow-accent: 340 80% 60%;
+  }
+
+  .theme-emerald {
+    --background: 160 30% 3%;
+    --foreground: 160 10% 92%;
+    --card: 160 25% 6%;
+    --card-foreground: 160 10% 92%;
+    --popover: 160 25% 6%;
+    --popover-foreground: 160 10% 92%;
+    --primary: 160 70% 50%;
+    --primary-foreground: 160 30% 3%;
+    --secondary: 160 20% 10%;
+    --secondary-foreground: 160 10% 85%;
+    --muted: 160 20% 10%;
+    --muted-foreground: 160 10% 50%;
+    --accent: 160 20% 12%;
+    --accent-foreground: 160 10% 85%;
+    --destructive: 0 62% 45%;
+    --destructive-foreground: 0 0% 100%;
+    --border: 160 20% 12%;
+    --input: 160 20% 12%;
+    --ring: 160 70% 50%;
+    --glow-primary: 160 70% 50%;
+    --glow-secondary: 180 70% 50%;
+    --glow-accent: 140 70% 50%;
+  }
 }
 
 @layer base {

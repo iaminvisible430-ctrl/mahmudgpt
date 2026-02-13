@@ -8,9 +8,9 @@ const FloatingBadge: React.FC = () => {
     <>
       <button
         onClick={() => setShowPopup(true)}
-        className="fixed bottom-4 right-4 z-40 px-3 py-1.5 rounded-full text-[10px] font-medium bg-card/60 backdrop-blur-xl border border-border/50 text-muted-foreground hover:text-foreground transition-all hover:border-primary/50 glow-border"
+        className="fixed bottom-2 right-2 z-40 px-2 py-1 rounded-full text-[8px] font-medium bg-card/40 backdrop-blur-md border border-border/30 text-muted-foreground/60 hover:text-muted-foreground transition-all hover:border-primary/30 hover:bg-card/60"
       >
-        Built with <span className="text-primary font-semibold">Mahmud</span>
+        Built with <span className="text-primary/80 font-semibold">Mahmud</span>
       </button>
 
       {showPopup && (
