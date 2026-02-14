@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef, useSyncExternalStore } from "react";
-import { Copy, Check, Volume2, User, Code, Pencil, Download, Sparkles, Loader2, Square } from "lucide-react";
+import { Copy, Check, Volume2, User, Code, Pencil, Download, Sparkles, Loader2, Square, FileText, Terminal } from "lucide-react";
 import { cn } from "@/lib/utils";
 import MarkdownRenderer from "./chat/MarkdownRenderer";
 import ImageDisplay from "./chat/ImageDisplay";
@@ -30,7 +30,7 @@ const MessageBubble: React.FC<Props> = ({ message, onSpeak, onOpenCodeCanvas, on
   const contentRef = useRef(message.content);
   const isDeveloperProfile = message.content.includes("[DEVELOPER_PROFILE_START]");
 
-  // Subscribe to audio controller state
+  // Subscribe to audio controller state - using stable primitives
   const isAudioLoading = useSyncExternalStore(
     (cb) => audioController.subscribe(cb),
     () => audioController.isLoading && audioController.isActiveFor(message.id),
@@ -73,6 +73,25 @@ const MessageBubble: React.FC<Props> = ({ message, onSpeak, onOpenCodeCanvas, on
     return <Volume2 className="h-3 w-3 sm:h-3.5 sm:w-3.5" />;
   };
 
+  // Rounded canvas trigger cards for code/writing
+  const canvasCards = [];
+  if (hasCode && onOpenCodeCanvas) {
+    canvasCards.push({
+      onClick: () => onOpenCodeCanvas(message.content),
+      icon: <Terminal className="h-4 w-4 text-primary" />,
+      label: "Code Canvas",
+      description: "Open in IDE",
+    });
+  }
+  if (onOpenWritingCanvas) {
+    canvasCards.push({
+      onClick: () => onOpenWritingCanvas(message.content),
+      icon: <FileText className="h-4 w-4 text-primary" />,
+      label: "Writing Canvas",
+      description: "Edit & Export",
+    });
+  }
+
   return (
     <div className={cn(
       "message-container group px-2.5 sm:px-4 py-3 sm:py-5 transition-colors",
@@ -103,8 +122,8 @@ const MessageBubble: React.FC<Props> = ({ message, onSpeak, onOpenCodeCanvas, on
           {message.files && message.files.length > 0 && (
             <div className="flex flex-wrap gap-1.5 mb-2">
               {message.files.map((f, i) => (
-                <div key={i} className="flex items-center gap-1.5 glass-panel rounded-lg px-2 py-1 text-[10px] sm:text-[11px]">
-                  {f.previewUrl ? <img src={f.previewUrl} alt="" className="h-5 w-5 rounded object-cover" /> : null}
+                <div key={i} className="flex items-center gap-1.5 glass-panel rounded-xl px-2.5 py-1.5 text-[10px] sm:text-[11px]">
+                  {f.previewUrl ? <img src={f.previewUrl} alt="" className="h-5 w-5 rounded-lg object-cover" /> : null}
                   <span className="truncate max-w-[100px]">{f.name}</span>
                 </div>
               ))}
@@ -137,13 +156,33 @@ const MessageBubble: React.FC<Props> = ({ message, onSpeak, onOpenCodeCanvas, on
             </div>
           )}
 
+          {/* Canvas trigger cards - rounded file-folder style */}
+          {!isUser && !message.isStreaming && canvasCards.length > 0 && message.content.length > 100 && (
+            <div className="flex flex-wrap gap-2 mt-3">
+              {canvasCards.map((card, i) => (
+                <button
+                  key={i}
+                  onClick={card.onClick}
+                  className="flex items-center gap-2.5 px-4 py-2.5 rounded-2xl glass-panel border border-border/20 hover:border-primary/40 hover:bg-primary/5 transition-all active:scale-95 group/card"
+                >
+                  <div className="h-8 w-8 rounded-xl bg-primary/10 flex items-center justify-center group-hover/card:bg-primary/20 transition-colors">
+                    {card.icon}
+                  </div>
+                  <div className="text-left">
+                    <span className="block text-xs font-semibold text-foreground">{card.label}</span>
+                    <span className="block text-[10px] text-muted-foreground">{card.description}</span>
+                  </div>
+                </button>
+              ))}
+            </div>
+          )}
+
+          {/* Action buttons */}
           {!isUser && message.content && !message.isStreaming && (
             <div className="flex items-center gap-0.5 mt-2.5 opacity-100 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity duration-200">
               {[
                 { onClick: handleCopy, icon: () => copied ? <Check className="h-3 w-3 sm:h-3.5 sm:w-3.5" /> : <Copy className="h-3 w-3 sm:h-3.5 sm:w-3.5" />, title: "Copy", show: true },
                 { onClick: handleSpeak, icon: getSpeakIcon, title: isAudioPlaying ? "Stop" : isAudioLoading ? "Loading..." : "Read aloud", show: !!onSpeak },
-                { onClick: () => onOpenCodeCanvas?.(message.content), icon: () => <Code className="h-3 w-3 sm:h-3.5 sm:w-3.5" />, title: "Code Canvas", show: hasCode && !!onOpenCodeCanvas },
-                { onClick: () => onOpenWritingCanvas?.(message.content), icon: () => <Pencil className="h-3 w-3 sm:h-3.5 sm:w-3.5" />, title: "Writing Canvas", show: !!onOpenWritingCanvas },
                 { onClick: () => onDownloadReport?.(message.content), icon: () => <Download className="h-3 w-3 sm:h-3.5 sm:w-3.5" />, title: "Download Report", show: !!onDownloadReport },
               ].filter(a => a.show).map((action, i) => (
                 <button

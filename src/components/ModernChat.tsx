@@ -447,7 +447,19 @@ const ModernChat: React.FC = () => {
 
         {/* Messages */}
         <div ref={scrollContainerRef} className="flex-1 overflow-y-auto message-list">
-          {chat.messages.length === 0 ? (
+          {chat.loadingMessages ? (
+            <div className="flex flex-col gap-4 p-4 max-w-3xl mx-auto mt-4">
+              {[1, 2, 3].map(i => (
+                <div key={i} className="flex gap-3">
+                  <Skeleton className="h-8 w-8 rounded-xl flex-shrink-0" />
+                  <div className="flex-1 space-y-2">
+                    <Skeleton className="h-3 w-20 rounded-lg" />
+                    <Skeleton className="h-16 w-full rounded-2xl" />
+                  </div>
+                </div>
+              ))}
+            </div>
+          ) : chat.messages.length === 0 ? (
             <div className="flex flex-col items-center justify-center h-full text-center px-4 gap-8">
               {/* Ultra Hero */}
               <div className="relative">
