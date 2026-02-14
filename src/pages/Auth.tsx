@@ -6,6 +6,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { lovable } from "@/integrations/lovable/index";
 import RGBBackground from "@/components/RGBBackground";
 import { useToast } from "@/hooks/use-toast";
+import { isLovableEnvironment, getRedirectUrl } from "@/utils/environment";
 
 const Auth: React.FC = () => {
   const [searchParams] = useSearchParams();
@@ -54,10 +55,34 @@ const Auth: React.FC = () => {
   const handleGoogleSignIn = async () => {
     setGoogleLoading(true);
     try {
-      const { error } = await lovable.auth.signInWithOAuth("google", { redirect_uri: window.location.origin });
-      if (error) throw error;
+      if (isLovableEnvironment()) {
+        // Use Lovable-managed OAuth in Lovable environments
+        const { error } = await lovable.auth.signInWithOAuth("google", {
+          redirect_uri: window.location.origin,
+        });
+        if (error) throw error;
+      } else {
+        // Use direct Supabase OAuth for external deployments (Vercel, etc.)
+        const { data, error } = await supabase.auth.signInWithOAuth({
+          provider: "google",
+          options: {
+            redirectTo: getRedirectUrl("/chat"),
+            skipBrowserRedirect: true,
+          },
+        });
+        if (error) throw error;
+        if (data?.url) {
+          // Validate OAuth URL before redirecting
+          const oauthUrl = new URL(data.url);
+          const allowedHosts = ["accounts.google.com", "dnjzkewlixghwwculbsf.supabase.co"];
+          if (!allowedHosts.some((h) => oauthUrl.hostname.includes(h))) {
+            throw new Error("Invalid OAuth redirect URL");
+          }
+          window.location.href = data.url;
+        }
+      }
     } catch (err: any) {
-      toast({ title: "Error", description: err.message, variant: "destructive" });
+      toast({ title: "Authentication Error", description: err.message, variant: "destructive" });
       setGoogleLoading(false);
     }
   };
