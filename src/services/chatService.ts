@@ -1,6 +1,12 @@
 export type ChatMessage = { role: "user" | "assistant" | "system"; content: string };
 
-const CHAT_URL = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/chat`;
+const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL;
+const SUPABASE_KEY = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY;
+
+if (!SUPABASE_URL) console.error("VITE_SUPABASE_URL is not configured. Backend APIs will fail.");
+if (!SUPABASE_KEY) console.error("VITE_SUPABASE_PUBLISHABLE_KEY is not configured. Backend APIs will fail.");
+
+const CHAT_URL = `${SUPABASE_URL}/functions/v1/chat`;
 
 export async function streamChat({
   messages,
@@ -23,7 +29,7 @@ export async function streamChat({
     method: "POST",
     headers: {
       "Content-Type": "application/json",
-      Authorization: `Bearer ${import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY}`,
+    Authorization: `Bearer ${SUPABASE_KEY}`,
     },
     body: JSON.stringify({ messages, mode, fileData }),
   });
@@ -92,11 +98,11 @@ export async function streamChat({
 }
 
 export async function generateImage(prompt: string): Promise<string> {
-  const resp = await fetch(`${import.meta.env.VITE_SUPABASE_URL}/functions/v1/generate-image`, {
+  const resp = await fetch(`${SUPABASE_URL}/functions/v1/generate-image`, {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
-      Authorization: `Bearer ${import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY}`,
+      Authorization: `Bearer ${SUPABASE_KEY}`,
     },
     body: JSON.stringify({ prompt }),
   });
@@ -112,13 +118,13 @@ export async function generateImage(prompt: string): Promise<string> {
 
 export async function speakWithElevenLabs(text: string, voiceId: string): Promise<void> {
   const response = await fetch(
-    `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/elevenlabs-tts`,
+    `${SUPABASE_URL}/functions/v1/elevenlabs-tts`,
     {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
-        apikey: import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY,
-        Authorization: `Bearer ${import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY}`,
+        apikey: SUPABASE_KEY,
+        Authorization: `Bearer ${SUPABASE_KEY}`,
       },
       body: JSON.stringify({ text: text.slice(0, 4000), voiceId }),
     }
