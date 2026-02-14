@@ -1,3 +1,5 @@
+import { cleanTextForSpeech } from "@/utils/textCleaner";
+
 export type ChatMessage = { role: "user" | "assistant" | "system"; content: string };
 
 const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL;
@@ -117,6 +119,9 @@ export async function generateImage(prompt: string): Promise<string> {
 }
 
 export async function speakWithElevenLabs(text: string, voiceId: string): Promise<void> {
+  const cleanedText = cleanTextForSpeech(text);
+  if (!cleanedText.trim()) return;
+
   const response = await fetch(
     `${SUPABASE_URL}/functions/v1/elevenlabs-tts`,
     {
@@ -126,11 +131,14 @@ export async function speakWithElevenLabs(text: string, voiceId: string): Promis
         apikey: SUPABASE_KEY,
         Authorization: `Bearer ${SUPABASE_KEY}`,
       },
-      body: JSON.stringify({ text: text.slice(0, 4000), voiceId }),
+      body: JSON.stringify({ text: cleanedText.slice(0, 4000), voiceId }),
     }
   );
 
-  if (!response.ok) throw new Error("TTS failed");
+  if (!response.ok) {
+    const errData = await response.json().catch(() => ({ error: "TTS failed" }));
+    throw new Error(errData.error || `TTS failed: ${response.status}`);
+  }
 
   const audioBlob = await response.blob();
   const audioUrl = URL.createObjectURL(audioBlob);
