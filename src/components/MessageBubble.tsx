@@ -31,12 +31,13 @@ const MessageBubble: React.FC<Props> = ({ message, onSpeak, onOpenCodeCanvas, on
   const isDeveloperProfile = message.content.includes("[DEVELOPER_PROFILE_START]");
 
   // Subscribe to audio controller state
-  const audioState = useSyncExternalStore(
+  const isAudioLoading = useSyncExternalStore(
     (cb) => audioController.subscribe(cb),
-    () => ({
-      isLoading: audioController.isLoading && audioController.isActiveFor(message.id),
-      isPlaying: audioController.isPlaying && audioController.isActiveFor(message.id),
-    })
+    () => audioController.isLoading && audioController.isActiveFor(message.id),
+  );
+  const isAudioPlaying = useSyncExternalStore(
+    (cb) => audioController.subscribe(cb),
+    () => audioController.isPlaying && audioController.isActiveFor(message.id),
   );
 
   useEffect(() => {
@@ -57,7 +58,7 @@ const MessageBubble: React.FC<Props> = ({ message, onSpeak, onOpenCodeCanvas, on
   };
 
   const handleSpeak = () => {
-    if (audioState.isPlaying || audioState.isLoading) {
+    if (isAudioPlaying || isAudioLoading) {
       audioController.stop();
       return;
     }
@@ -67,8 +68,8 @@ const MessageBubble: React.FC<Props> = ({ message, onSpeak, onOpenCodeCanvas, on
   const hasCode = /```[\s\S]+```/.test(message.content);
 
   const getSpeakIcon = () => {
-    if (audioState.isLoading) return <Loader2 className="h-3 w-3 sm:h-3.5 sm:w-3.5 animate-spin" />;
-    if (audioState.isPlaying) return <Square className="h-3 w-3 sm:h-3.5 sm:w-3.5" />;
+    if (isAudioLoading) return <Loader2 className="h-3 w-3 sm:h-3.5 sm:w-3.5 animate-spin" />;
+    if (isAudioPlaying) return <Square className="h-3 w-3 sm:h-3.5 sm:w-3.5" />;
     return <Volume2 className="h-3 w-3 sm:h-3.5 sm:w-3.5" />;
   };
 
@@ -140,7 +141,7 @@ const MessageBubble: React.FC<Props> = ({ message, onSpeak, onOpenCodeCanvas, on
             <div className="flex items-center gap-0.5 mt-2.5 opacity-100 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity duration-200">
               {[
                 { onClick: handleCopy, icon: () => copied ? <Check className="h-3 w-3 sm:h-3.5 sm:w-3.5" /> : <Copy className="h-3 w-3 sm:h-3.5 sm:w-3.5" />, title: "Copy", show: true },
-                { onClick: handleSpeak, icon: getSpeakIcon, title: audioState.isPlaying ? "Stop" : audioState.isLoading ? "Loading..." : "Read aloud", show: !!onSpeak },
+                { onClick: handleSpeak, icon: getSpeakIcon, title: isAudioPlaying ? "Stop" : isAudioLoading ? "Loading..." : "Read aloud", show: !!onSpeak },
                 { onClick: () => onOpenCodeCanvas?.(message.content), icon: () => <Code className="h-3 w-3 sm:h-3.5 sm:w-3.5" />, title: "Code Canvas", show: hasCode && !!onOpenCodeCanvas },
                 { onClick: () => onOpenWritingCanvas?.(message.content), icon: () => <Pencil className="h-3 w-3 sm:h-3.5 sm:w-3.5" />, title: "Writing Canvas", show: !!onOpenWritingCanvas },
                 { onClick: () => onDownloadReport?.(message.content), icon: () => <Download className="h-3 w-3 sm:h-3.5 sm:w-3.5" />, title: "Download Report", show: !!onDownloadReport },
