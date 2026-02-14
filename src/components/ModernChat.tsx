@@ -1,9 +1,12 @@
 import React, { useState, useRef, useEffect, useCallback } from "react";
-import { Send, Mic, MicOff, ArrowDown, Menu, Phone, Settings2, Zap, Sparkles, Crown, LogOut, FileSearch, Volume2, VolumeX, Video, Image as ImageIcon, Film } from "lucide-react";
+import { Send, Mic, MicOff, ArrowDown, Menu, Phone, Settings2, Sparkles, Crown, LogOut, FileSearch, Volume2, VolumeX, Video, Image as ImageIcon, Film, Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
-import { streamChat, generateImage, speakWithElevenLabs, fileToBase64, type ChatMessage as ChatMsg } from "@/services/chatService";
-import { speak, stopSpeaking, isSpeaking } from "@/services/ttsService";
+import { streamChat, generateImage, fileToBase64, type ChatMessage as ChatMsg } from "@/services/chatService";
+import { speak, stopSpeaking } from "@/services/ttsService";
+import { audioController } from "@/services/audioController";
+import { convertTextToSpeech } from "@/services/elevenlabsService";
+import { cleanTextForSpeech } from "@/utils/textCleaner";
 import MessageBubble from "./MessageBubble";
 import type { AiMode } from "./chat/ModeSelector";
 import ChatSidebar from "./chat/ChatSidebar";
@@ -22,6 +25,7 @@ import { useToast } from "@/hooks/use-toast";
 import { supabase } from "@/integrations/supabase/client";
 import { useNavigate } from "react-router-dom";
 import { useIsMobile } from "@/hooks/use-mobile";
+import { Skeleton } from "@/components/ui/skeleton";
 
 const MODE_COLORS: Record<string, string> = {
   assistant: "blue", codex: "purple", thinking: "purple", research: "cyan",
@@ -36,6 +40,16 @@ const HERO_SUGGESTIONS = [
   { text: "Deep research on AI ethics", emoji: "🔬", label: "Research" },
   { text: "@Image A cyberpunk city at sunset", emoji: "🎨", label: "Create" },
   { text: "Write a blog post about productivity", emoji: "✍️", label: "Write" },
+];
+
+const MODE_OPTIONS = [
+  { id: "assistant", icon: "🧠", label: "Think" },
+  { id: "image", icon: "🖼", label: "Image" },
+  { id: "codex", icon: "💻", label: "Code" },
+  { id: "research", icon: "📊", label: "Research" },
+  { id: "math", icon: "🧮", label: "Math" },
+  { id: "creative", icon: "🎨", label: "Creative" },
+  { id: "writer", icon: "📚", label: "Write" },
 ];
 
 const ModernChat: React.FC = () => {
@@ -58,6 +72,7 @@ const ModernChat: React.FC = () => {
   const [proModalReason, setProModalReason] = useState<"limit" | "locked">("limit");
   const [researchProgress, setResearchProgress] = useState(0);
   const [isResearching, setIsResearching] = useState(false);
+  const [showModePanel, setShowModePanel] = useState(false);
   const [settings, setSettings] = useState<UserSettings>(() => {
     try { return { ...DEFAULT_SETTINGS, ...JSON.parse(localStorage.getItem("mahmudgpt-settings") || "{}") }; } catch { return DEFAULT_SETTINGS; }
   });
@@ -80,6 +95,7 @@ const ModernChat: React.FC = () => {
   const scrollContainerRef = useRef<HTMLDivElement>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const recognitionRef = useRef<SpeechRecognition | null>(null);
+  const modePanelRef = useRef<HTMLDivElement>(null);
   const { toast } = useToast();
   const usage = useUsageLimit();
   const navigate = useNavigate();
@@ -107,6 +123,17 @@ const ModernChat: React.FC = () => {
     if (settings.theme === "neon") root.classList.add("theme-neon");
     if (settings.theme === "emerald") root.classList.add("theme-emerald");
   }, [settings.theme]);
+
+  // Close mode panel on outside click
+  useEffect(() => {
+    const handler = (e: MouseEvent) => {
+      if (modePanelRef.current && !modePanelRef.current.contains(e.target as Node)) {
+        setShowModePanel(false);
+      }
+    };
+    if (showModePanel) document.addEventListener("mousedown", handler);
+    return () => document.removeEventListener("mousedown", handler);
+  }, [showModePanel]);
 
   const saveSettings = (s: UserSettings) => {
     setSettings(s);
@@ -156,7 +183,6 @@ const ModernChat: React.FC = () => {
       text = text.replace(/^@[Ii]mage\s+/, "");
       effectiveMode = "image";
     } else if (triggerMode === "video") {
-      // Video generation is not available, inform user
       text = text.replace(/^@[Vv]ideo\s+/, "");
       toast({ title: "Video Generation", description: "Video generation is coming soon! Try @Image instead.", variant: "default" });
       setInput("");
@@ -247,7 +273,7 @@ const ModernChat: React.FC = () => {
           if (codeCanvasContent && assistantContent.includes("```")) setCodeCanvasContent(assistantContent);
           if (writingCanvasContent) setWritingCanvasContent(assistantContent);
           if (settings.autoTTS && assistantContent) {
-            speakWithElevenLabs(assistantContent.slice(0, 2000), settings.voiceId).catch(() => speak(assistantContent));
+            handleSpeak(assistantContent, assistantId);
           }
           if (convId) chat.addMessage(convId, { role: "assistant", content: assistantContent, thinking: thinkingContent || undefined });
         },
@@ -268,7 +294,7 @@ const ModernChat: React.FC = () => {
     if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); send(); }
   };
 
-  const handleNewChat = () => { chat.newChat(); stopSpeaking(); setCodeCanvasContent(null); setWritingCanvasContent(null); };
+  const handleNewChat = () => { chat.newChat(); audioController.stop(); stopSpeaking(); setCodeCanvasContent(null); setWritingCanvasContent(null); };
   const handleDeleteConv = (id: string) => { chat.deleteConversation(id); if (chat.activeConvId === id) handleNewChat(); };
 
   const toggleListening = () => {
@@ -287,9 +313,24 @@ const ModernChat: React.FC = () => {
     setIsListening(true);
   };
 
-  const handleSpeak = (text: string) => {
-    if (isSpeaking()) { stopSpeaking(); return; }
-    speakWithElevenLabs(text.slice(0, 2000), settings.voiceId).catch(() => speak(text));
+  /** Global speak handler using audioController */
+  const handleSpeak = async (text: string, messageId: string) => {
+    if (audioController.isActiveFor(messageId) && (audioController.isPlaying || audioController.isLoading)) {
+      audioController.stop();
+      return;
+    }
+    audioController.setLoading(messageId);
+    try {
+      const blob = await convertTextToSpeech(text.slice(0, 2000), settings.voiceId || "en");
+      // Check if still active (user may have cancelled)
+      if (audioController.isActiveFor(messageId)) {
+        await audioController.playBlob(blob, messageId);
+      }
+    } catch {
+      // Fallback to browser TTS
+      audioController.stop();
+      speak(cleanTextForSpeech(text));
+    }
   };
 
   const handleVoiceSpeak = async (text: string) => {
@@ -324,29 +365,35 @@ const ModernChat: React.FC = () => {
 
       <div className={cn("flex-1 flex flex-col min-w-0 relative z-10", showCanvas && "hidden md:flex")}>
         {/* Header */}
-        <header className="flex items-center gap-2 px-3 py-2 border-b border-border/10 bg-card/40 backdrop-blur-2xl sticky top-0 z-10">
-          <Button variant="ghost" size="icon" className="h-8 w-8 hover:bg-accent/30" onClick={() => setSidebarOpen(!sidebarOpen)}>
+        <header className="flex items-center gap-2 px-3 py-2.5 border-b border-border/5 bg-card/30 backdrop-blur-3xl sticky top-0 z-10">
+          <Button variant="ghost" size="icon" className="h-8 w-8 hover:bg-accent/30 rounded-xl" onClick={() => setSidebarOpen(!sidebarOpen)}>
             <Menu className="h-4 w-4" />
           </Button>
 
           <div className="flex items-center gap-2 flex-1 min-w-0">
-            <div className="h-7 w-7 rounded-lg bg-gradient-to-br from-primary to-primary/50 flex items-center justify-center">
+            <div className="h-7 w-7 rounded-xl bg-gradient-to-br from-primary via-primary/80 to-primary/50 flex items-center justify-center shadow-lg shadow-primary/20 animate-logo-pulse">
               <Sparkles className="h-3.5 w-3.5 text-primary-foreground" />
             </div>
             {!isMobile && (
               <div>
                 <h1 className="text-sm font-bold font-['Space_Grotesk'] gradient-text leading-none">MahmudGPT</h1>
-                <p className="text-[8px] text-muted-foreground/50 leading-none mt-0.5">World's Best AI</p>
+                <p className="text-[8px] text-muted-foreground/40 leading-none mt-0.5">World's Best AI</p>
               </div>
             )}
           </div>
 
-          {/* Usage progress bar (compact) */}
+          {/* Active mode badge */}
+          <div className="flex items-center gap-1 px-2 py-1 rounded-full glass-panel text-[9px] font-medium text-muted-foreground">
+            <span>{MODE_OPTIONS.find(m => m.id === activeMode)?.icon || "🧠"}</span>
+            <span className="hidden sm:inline">{MODE_OPTIONS.find(m => m.id === activeMode)?.label || "Think"}</span>
+          </div>
+
+          {/* Usage progress bar */}
           {!usage.isPro && (
             <div className="hidden sm:flex items-center gap-2 mr-1">
-              <div className="w-20 h-1 rounded-full bg-accent/30 overflow-hidden">
+              <div className="w-20 h-1.5 rounded-full bg-accent/30 overflow-hidden">
                 <div
-                  className="h-full rounded-full bg-gradient-to-r from-primary to-primary/60 transition-all duration-500"
+                  className="h-full rounded-full bg-gradient-to-r from-primary via-primary/80 to-primary/60 transition-all duration-500"
                   style={{ width: `${usagePercent}%` }}
                 />
               </div>
@@ -357,7 +404,7 @@ const ModernChat: React.FC = () => {
           <div className="flex items-center gap-0.5">
             <Button
               variant="ghost" size="icon"
-              className={cn("h-8 w-8 hover:bg-accent/30", voiceEnabled && "text-primary bg-primary/5")}
+              className={cn("h-8 w-8 rounded-xl hover:bg-accent/30", voiceEnabled && "text-primary bg-primary/10")}
               onClick={() => {
                 const newVal = !voiceEnabled;
                 setVoiceEnabled(newVal);
@@ -368,21 +415,21 @@ const ModernChat: React.FC = () => {
             >
               {voiceEnabled ? <Volume2 className="h-3.5 w-3.5" /> : <VolumeX className="h-3.5 w-3.5" />}
             </Button>
-            <Button variant="ghost" size="icon" className="h-8 w-8 hover:bg-accent/30" onClick={() => setLiveModeOpen(true)} title="Live Mode">
+            <Button variant="ghost" size="icon" className="h-8 w-8 rounded-xl hover:bg-accent/30" onClick={() => setLiveModeOpen(true)} title="Live Mode">
               <Video className="h-3.5 w-3.5" />
             </Button>
             {!isMobile && (
-              <Button variant="ghost" size="icon" className="h-8 w-8 hover:bg-accent/30" onClick={() => setVoiceChatOpen(true)}>
+              <Button variant="ghost" size="icon" className="h-8 w-8 rounded-xl hover:bg-accent/30" onClick={() => setVoiceChatOpen(true)}>
                 <Phone className="h-3.5 w-3.5" />
               </Button>
             )}
-            <Button variant="ghost" size="icon" className="h-8 w-8 hover:bg-accent/30" onClick={() => setSettingsOpen(true)}>
+            <Button variant="ghost" size="icon" className="h-8 w-8 rounded-xl hover:bg-accent/30" onClick={() => setSettingsOpen(true)}>
               <Settings2 className="h-3.5 w-3.5" />
             </Button>
             <Button
               variant="ghost" size="icon"
-              className="h-8 w-8 hover:bg-destructive/10 text-muted-foreground hover:text-destructive"
-              onClick={async () => { await supabase.auth.signOut(); navigate("/"); }}
+              className="h-8 w-8 rounded-xl hover:bg-destructive/10 text-muted-foreground hover:text-destructive"
+              onClick={async () => { audioController.stop(); await supabase.auth.signOut(); navigate("/"); }}
             >
               <LogOut className="h-3.5 w-3.5" />
             </Button>
@@ -401,36 +448,37 @@ const ModernChat: React.FC = () => {
         {/* Messages */}
         <div ref={scrollContainerRef} className="flex-1 overflow-y-auto message-list">
           {chat.messages.length === 0 ? (
-            <div className="flex flex-col items-center justify-center h-full text-center px-4 gap-6">
-              {/* Minimal Hero */}
+            <div className="flex flex-col items-center justify-center h-full text-center px-4 gap-8">
+              {/* Ultra Hero */}
               <div className="relative">
-                <div className="h-16 w-16 sm:h-20 sm:w-20 rounded-2xl bg-gradient-to-br from-primary via-primary/70 to-primary/40 flex items-center justify-center animate-hero-glow">
-                  <Sparkles className="h-8 w-8 sm:h-10 sm:w-10 text-primary-foreground animate-float" />
+                <div className="absolute inset-0 bg-gradient-to-r from-primary/20 via-primary/10 to-transparent rounded-full blur-3xl scale-150" />
+                <div className="relative h-20 w-20 sm:h-24 sm:w-24 rounded-3xl bg-gradient-to-br from-primary via-primary/70 to-primary/40 flex items-center justify-center animate-hero-glow shadow-2xl shadow-primary/30">
+                  <Sparkles className="h-10 w-10 sm:h-12 sm:w-12 text-primary-foreground animate-float" />
                 </div>
               </div>
 
               <div>
-                <h2 className="text-2xl sm:text-3xl font-bold mb-1 font-['Space_Grotesk'] gradient-text">MahmudGPT</h2>
-                <p className="text-xs text-muted-foreground/50">What can I help you with?</p>
+                <h2 className="text-3xl sm:text-4xl font-bold mb-2 font-['Space_Grotesk'] gradient-text">MahmudGPT</h2>
+                <p className="text-xs sm:text-sm text-muted-foreground/40">What can I help you with today?</p>
               </div>
 
               {/* Suggestion Grid */}
-              <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 max-w-lg w-full">
+              <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5 max-w-lg w-full">
                 {HERO_SUGGESTIONS.map((s) => (
                   <button
                     key={s.text}
                     onClick={() => setInput(s.text)}
-                    className="text-left p-3 rounded-xl border border-border/20 bg-card/30 backdrop-blur-sm hover:border-primary/30 hover:bg-card/50 transition-all group"
+                    className="suggestion-card text-left p-3.5 rounded-2xl border border-border/10 glass-panel group"
                   >
-                    <span className="text-base block mb-1 group-hover:scale-110 transition-transform inline-block">{s.emoji}</span>
-                    <span className="block text-[10px] font-medium text-muted-foreground/70 mb-0.5">{s.label}</span>
-                    <span className="block text-[11px] leading-tight text-muted-foreground group-hover:text-foreground transition-colors">{s.text}</span>
+                    <span className="text-lg block mb-1.5 group-hover:scale-110 transition-transform inline-block">{s.emoji}</span>
+                    <span className="block text-[10px] font-semibold text-primary/60 mb-0.5 uppercase tracking-wider">{s.label}</span>
+                    <span className="block text-[11px] leading-tight text-muted-foreground/70 group-hover:text-foreground transition-colors">{s.text}</span>
                   </button>
                 ))}
               </div>
 
               {!usage.isPro && (
-                <p className="text-[9px] text-muted-foreground/30">{usage.remaining} messages remaining today</p>
+                <p className="text-[9px] text-muted-foreground/25">{usage.remaining} messages remaining today</p>
               )}
             </div>
           ) : (
@@ -453,7 +501,7 @@ const ModernChat: React.FC = () => {
                         <span>Deep researching… analyzing sources</span>
                         <span className="ml-auto font-mono text-primary">{Math.round(researchProgress)}%</span>
                       </div>
-                      <div className="h-1 w-full rounded-full bg-accent/30 overflow-hidden">
+                      <div className="h-1.5 w-full rounded-full bg-accent/30 overflow-hidden">
                         <div
                           className="h-full rounded-full research-progress-bar transition-all duration-500 ease-out"
                           style={{ width: `${researchProgress}%` }}
@@ -461,7 +509,12 @@ const ModernChat: React.FC = () => {
                       </div>
                     </div>
                   )}
-                  {!isResearching && <div className="typing-indicator"><span /><span /><span /></div>}
+                  {!isResearching && (
+                    <div className="flex items-center gap-3">
+                      <div className="typing-indicator"><span /><span /><span /></div>
+                      <span className="text-[10px] text-muted-foreground/40">Thinking...</span>
+                    </div>
+                  )}
                 </div>
               )}
             </div>
@@ -470,20 +523,20 @@ const ModernChat: React.FC = () => {
         </div>
 
         {showScrollBtn && (
-          <div className="absolute bottom-28 left-1/2 -translate-x-1/2 z-10">
-            <Button variant="secondary" size="icon" className="rounded-full shadow-lg h-8 w-8 bg-card/60 backdrop-blur-sm border border-border/20" onClick={scrollToBottom}>
-              <ArrowDown className="h-3.5 w-3.5" />
+          <div className="absolute bottom-32 left-1/2 -translate-x-1/2 z-10">
+            <Button variant="secondary" size="icon" className="rounded-full shadow-xl h-9 w-9 glass-panel border border-border/20" onClick={scrollToBottom}>
+              <ArrowDown className="h-4 w-4" />
             </Button>
           </div>
         )}
 
         {/* Input Area */}
-        <div className="border-t border-border/10 bg-card/30 backdrop-blur-2xl p-2 sm:p-3">
+        <div className="border-t border-border/5 bg-card/20 backdrop-blur-3xl p-2.5 sm:p-3">
           <div className="max-w-3xl mx-auto">
             {/* @Trigger indicator */}
             {triggerMode && (
               <div className={cn(
-                "flex items-center gap-2 px-3 py-1.5 mb-2 rounded-lg text-[10px] font-medium border animate-fade-in",
+                "flex items-center gap-2 px-3 py-1.5 mb-2 rounded-xl text-[10px] font-medium border animate-fade-in",
                 triggerMode === "image"
                   ? "bg-primary/5 border-primary/20 text-primary"
                   : "bg-accent/30 border-accent/50 text-muted-foreground"
@@ -501,13 +554,49 @@ const ModernChat: React.FC = () => {
                 <FileUpload files={uploadedFiles} onFilesChange={setUploadedFiles} />
               </div>
             )}
+
             <div className={cn(
-              "flex items-end gap-1.5 rounded-2xl border px-3 py-1.5 transition-all",
+              "flex items-end gap-1.5 rounded-2xl border px-3 py-2 transition-all glass-panel",
               triggerMode === "image"
                 ? "border-primary/30 bg-primary/5"
-                : "border-border/20 bg-accent/10",
-              "focus-within:border-primary/40 focus-within:shadow-[0_0_20px_hsl(var(--primary)/0.08)]"
+                : "border-border/10",
+              "focus-within:border-primary/30 focus-within:shadow-[0_0_30px_hsl(var(--primary)/0.1)]"
             )}>
+              {/* Mode panel toggle */}
+              <div className="relative" ref={modePanelRef}>
+                <button
+                  className={cn(
+                    "h-8 w-8 rounded-xl flex items-center justify-center transition-all",
+                    showModePanel ? "bg-primary/10 text-primary rotate-45" : "hover:bg-accent/30 text-muted-foreground"
+                  )}
+                  onClick={() => setShowModePanel(!showModePanel)}
+                >
+                  <Plus className="h-4 w-4 transition-transform" />
+                </button>
+                {showModePanel && (
+                  <div className="absolute bottom-12 left-0 glass-panel-strong rounded-2xl p-2 min-w-[200px] animate-scale-in shadow-2xl z-50">
+                    <p className="text-[9px] font-semibold text-muted-foreground/50 uppercase tracking-wider px-2 mb-1.5">Mode</p>
+                    <div className="grid grid-cols-2 gap-1">
+                      {MODE_OPTIONS.map(m => (
+                        <button
+                          key={m.id}
+                          onClick={() => { setActiveMode(m.id as AiMode); setShowModePanel(false); }}
+                          className={cn(
+                            "flex items-center gap-2 px-2.5 py-2 rounded-xl text-xs transition-all",
+                            activeMode === m.id
+                              ? "bg-primary/15 text-primary font-semibold"
+                              : "hover:bg-accent/50 text-muted-foreground"
+                          )}
+                        >
+                          <span>{m.icon}</span>
+                          <span>{m.label}</span>
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                )}
+              </div>
+
               {uploadedFiles.length === 0 && (
                 <FileUpload files={uploadedFiles} onFilesChange={setUploadedFiles} />
               )}
@@ -518,31 +607,31 @@ const ModernChat: React.FC = () => {
                 onKeyDown={handleKeyDown}
                 placeholder={triggerMode === "image" ? "Describe your image..." : "Message MahmudGPT… (try @Image or @Video)"}
                 rows={1}
-                className="flex-1 bg-transparent border-none outline-none resize-none text-sm py-1.5 placeholder:text-muted-foreground/30 max-h-[160px]"
+                className="flex-1 bg-transparent border-none outline-none resize-none text-sm py-1.5 placeholder:text-muted-foreground/25 max-h-[160px]"
               />
               <div className="flex items-center gap-0.5 pb-0.5">
                 <Button
                   variant="ghost" size="icon"
-                  className={cn("h-8 w-8 rounded-full hover:bg-accent/30", isListening && "text-destructive bg-destructive/10 animate-pulse")}
+                  className={cn("h-8 w-8 rounded-xl hover:bg-accent/30", isListening && "text-destructive bg-destructive/10 animate-pulse")}
                   onClick={toggleListening}
                 >
                   {isListening ? <MicOff className="h-3.5 w-3.5" /> : <Mic className="h-4 w-4" />}
                 </Button>
                 <button
                   className={cn(
-                    "h-8 w-8 rounded-full flex items-center justify-center transition-all",
+                    "h-9 w-9 rounded-xl flex items-center justify-center transition-all",
                     input.trim()
-                      ? "bg-primary text-primary-foreground shadow-[0_0_12px_hsl(var(--primary)/0.4)]"
-                      : "bg-muted/50 text-muted-foreground"
+                      ? "bg-primary text-primary-foreground shadow-lg shadow-primary/30 active:scale-90"
+                      : "bg-muted/30 text-muted-foreground/40"
                   )}
                   onClick={send}
                   disabled={!input.trim() || isLoading}
                 >
-                  <Send className="h-3.5 w-3.5" />
+                  <Send className="h-4 w-4" />
                 </button>
               </div>
             </div>
-            <p className="text-center text-[8px] text-muted-foreground/20 mt-1.5">
+            <p className="text-center text-[8px] text-muted-foreground/15 mt-2">
               MahmudGPT — World's Best AI
             </p>
           </div>
