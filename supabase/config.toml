@@ -11,3 +11,6 @@ verify_jwt = false
 
 [functions.check-pro]
 verify_jwt = false
+
+[functions.redeem-code]
+verify_jwt = false

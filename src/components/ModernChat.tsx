@@ -565,7 +565,7 @@ const ModernChat: React.FC = () => {
         settings={settings} onSave={saveSettings}
         usageCount={usage.count} usageLimit={usage.limit} isPro={usage.isPro}
       />
-      <ProPlanModal isOpen={proModalOpen} onClose={() => setProModalOpen(false)} reason={proModalReason} />
+      <ProPlanModal isOpen={proModalOpen} onClose={() => setProModalOpen(false)} reason={proModalReason} onProActivated={() => usage.refreshPro()} />
       
       <FloatingBadge />
     </div>
