@@ -187,9 +187,18 @@ serve(async (req) => {
       const GEMINI_API_KEY = Deno.env.get("GEMINI_API_KEY");
       if (GEMINI_API_KEY) {
         console.log("Lovable credits exhausted, falling back to Gemini API");
-        const geminiModel = GEMINI_MODEL_MAP[model] || "gemini-2.0-flash";
+        const primaryModel = GEMINI_MODEL_MAP[model] || "gemini-2.0-flash";
         
-        // Convert messages to Gemini format (system -> first user context)
+        // Try multiple models - each has separate quota
+        const modelsToTry = [
+          primaryModel,
+          "gemini-2.0-flash-lite",
+          "gemini-1.5-flash",
+          "gemini-1.5-flash-8b",
+          "gemini-2.5-flash-preview-05-20",
+        ].filter((v, i, a) => a.indexOf(v) === i); // dedupe
+        
+        // Convert messages to Gemini format
         const geminiMessages = allMessages.map(m => ({
           role: m.role === "system" ? "user" : m.role === "assistant" ? "model" : "user",
           parts: Array.isArray(m.content) 
@@ -197,20 +206,30 @@ serve(async (req) => {
             : [{ text: m.content }],
         }));
 
-        const geminiResp = await fetch(
-          `https://generativelanguage.googleapis.com/v1beta/models/${geminiModel}:streamGenerateContent?alt=sse&key=${GEMINI_API_KEY}`,
-          {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ contents: geminiMessages }),
-          }
-        );
+        let geminiResp: Response | null = null;
+        let lastErr = "";
+        
+        for (const tryModel of modelsToTry) {
+          console.log(`Trying Gemini model: ${tryModel}`);
+          try {
+            const r = await fetch(
+              `https://generativelanguage.googleapis.com/v1beta/models/${tryModel}:streamGenerateContent?alt=sse&key=${GEMINI_API_KEY}`,
+              {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ contents: geminiMessages }),
+              }
+            );
+            if (r.ok) { geminiResp = r; console.log(`Success with model: ${tryModel}`); break; }
+            lastErr = await r.text();
+            console.warn(`Model ${tryModel} failed (${r.status}), trying next...`);
+          } catch (e) { lastErr = String(e); }
+        }
 
-        if (!geminiResp.ok) {
-          const errText = await geminiResp.text();
-          console.error("Gemini API error:", geminiResp.status, errText);
-          return new Response(JSON.stringify({ error: "AI service temporarily unavailable" }), {
-            status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" },
+        if (!geminiResp) {
+          console.error("All Gemini models exhausted:", lastErr);
+          return new Response(JSON.stringify({ error: "AI service temporarily unavailable. All model quotas exhausted." }), {
+            status: 503, headers: { ...corsHeaders, "Content-Type": "application/json" },
           });
         }
 
