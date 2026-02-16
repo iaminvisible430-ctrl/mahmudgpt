@@ -161,30 +161,109 @@ serve(async (req) => {
     const model = MODE_MODELS[mode] || "google/gemini-3-flash-preview";
     console.log(`Mode: ${mode}, Model: ${model}`);
 
-    const response = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
+    // Map mode models to Gemini API model names for fallback
+    const GEMINI_MODEL_MAP: Record<string, string> = {
+      "google/gemini-3-flash-preview": "gemini-2.0-flash",
+      "google/gemini-3-pro-preview": "gemini-2.5-pro-preview-06-05",
+      "google/gemini-2.5-flash": "gemini-2.5-flash-preview-05-20",
+      "google/gemini-2.5-pro": "gemini-2.5-pro-preview-06-05",
+      "openai/gpt-5.2": "gemini-2.5-pro-preview-06-05",
+    };
+
+    const allMessages = [{ role: "system", content: systemPrompt }, ...processedMessages];
+
+    // Try Lovable AI gateway first
+    let response = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
       method: "POST",
       headers: {
         Authorization: `Bearer ${LOVABLE_API_KEY}`,
         "Content-Type": "application/json",
       },
-      body: JSON.stringify({
-        model,
-        messages: [{ role: "system", content: systemPrompt }, ...processedMessages],
-        stream: true,
-      }),
+      body: JSON.stringify({ model, messages: allMessages, stream: true }),
     });
 
+    // Fallback to Google Gemini API on 402/429
+    if (response.status === 402 || response.status === 429) {
+      const GEMINI_API_KEY = Deno.env.get("GEMINI_API_KEY");
+      if (GEMINI_API_KEY) {
+        console.log("Lovable credits exhausted, falling back to Gemini API");
+        const geminiModel = GEMINI_MODEL_MAP[model] || "gemini-2.0-flash";
+        
+        // Convert messages to Gemini format (system -> first user context)
+        const geminiMessages = allMessages.map(m => ({
+          role: m.role === "system" ? "user" : m.role === "assistant" ? "model" : "user",
+          parts: Array.isArray(m.content) 
+            ? m.content.map((p: any) => p.type === "image_url" ? { inlineData: { mimeType: "image/jpeg", data: p.image_url.url.split(",")[1] } } : { text: p.text })
+            : [{ text: m.content }],
+        }));
+
+        const geminiResp = await fetch(
+          `https://generativelanguage.googleapis.com/v1beta/models/${geminiModel}:streamGenerateContent?alt=sse&key=${GEMINI_API_KEY}`,
+          {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ contents: geminiMessages }),
+          }
+        );
+
+        if (!geminiResp.ok) {
+          const errText = await geminiResp.text();
+          console.error("Gemini API error:", geminiResp.status, errText);
+          return new Response(JSON.stringify({ error: "AI service temporarily unavailable" }), {
+            status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" },
+          });
+        }
+
+        // Transform Gemini SSE stream to OpenAI-compatible SSE format
+        const geminiReader = geminiResp.body!.getReader();
+        const encoder = new TextEncoder();
+        const decoder = new TextDecoder();
+
+        const transformedStream = new ReadableStream({
+          async start(controller) {
+            let buf = "";
+            try {
+              while (true) {
+                const { done, value } = await geminiReader.read();
+                if (done) break;
+                buf += decoder.decode(value, { stream: true });
+
+                let idx: number;
+                while ((idx = buf.indexOf("\n")) !== -1) {
+                  let line = buf.slice(0, idx);
+                  buf = buf.slice(idx + 1);
+                  if (line.endsWith("\r")) line = line.slice(0, -1);
+                  if (!line.startsWith("data: ")) continue;
+                  const json = line.slice(6).trim();
+                  if (!json || json === "[DONE]") continue;
+                  try {
+                    const parsed = JSON.parse(json);
+                    const text = parsed.candidates?.[0]?.content?.parts?.[0]?.text;
+                    if (text) {
+                      const openaiChunk = JSON.stringify({ choices: [{ delta: { content: text } }] });
+                      controller.enqueue(encoder.encode(`data: ${openaiChunk}\n\n`));
+                    }
+                  } catch { /* skip */ }
+                }
+              }
+              controller.enqueue(encoder.encode("data: [DONE]\n\n"));
+              controller.close();
+            } catch (e) { controller.error(e); }
+          },
+        });
+
+        return new Response(transformedStream, {
+          headers: { ...corsHeaders, "Content-Type": "text/event-stream" },
+        });
+      }
+      // No fallback key available
+      const errMsg = response.status === 429 ? "Rate limit exceeded. Please try again in a moment." : "Usage limit reached. Please add credits.";
+      return new Response(JSON.stringify({ error: errMsg }), {
+        status: response.status, headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+
     if (!response.ok) {
-      if (response.status === 429) {
-        return new Response(JSON.stringify({ error: "Rate limit exceeded. Please try again in a moment." }), {
-          status: 429, headers: { ...corsHeaders, "Content-Type": "application/json" },
-        });
-      }
-      if (response.status === 402) {
-        return new Response(JSON.stringify({ error: "Usage limit reached. Please add credits." }), {
-          status: 402, headers: { ...corsHeaders, "Content-Type": "application/json" },
-        });
-      }
       const t = await response.text();
       console.error("AI gateway error:", response.status, t);
       return new Response(JSON.stringify({ error: "AI service error" }), {
