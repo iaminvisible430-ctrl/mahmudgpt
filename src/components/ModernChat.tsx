@@ -349,6 +349,17 @@ const ModernChat: React.FC = () => {
     textareaRef.current?.focus();
   };
 
+  const handleTextAction = (action: string, content: string) => {
+    const prompts: Record<string, string> = {
+      summarize: `Summarize the following text concisely, preserving key points:\n\n${content.slice(0, 3000)}`,
+      rewrite: `Rewrite and restructure the following text for better clarity and flow:\n\n${content.slice(0, 3000)}`,
+      enhance: `Enhance the following text — improve grammar, style, tone, and readability. Show a brief analysis (word count, readability, tone) then the enhanced version:\n\n${content.slice(0, 3000)}`,
+    };
+    setInput(prompts[action] || content);
+    setActiveMode("text-tools");
+    textareaRef.current?.focus();
+  };
+
   const showCanvas = codeCanvasContent !== null || writingCanvasContent !== null;
   const fontSize = settings.fontSize === "sm" ? "text-xs" : settings.fontSize === "lg" ? "text-base" : "text-sm";
   const usagePercent = usage.isPro ? 100 : Math.min((usage.count / usage.limit) * 100, 100);
