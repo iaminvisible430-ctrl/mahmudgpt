@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef, useSyncExternalStore } from "react";
-import { Copy, Check, Volume2, User, Code, Pencil, Download, Sparkles, Loader2, Square, FileText, Terminal } from "lucide-react";
+import { Copy, Check, Volume2, User, Code, Pencil, Download, Sparkles, Loader2, Square, FileText, Terminal, AlignLeft, RefreshCw, Wand2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import MarkdownRenderer from "./chat/MarkdownRenderer";
 import ImageDisplay from "./chat/ImageDisplay";
@@ -21,6 +21,7 @@ interface Props {
   onOpenCodeCanvas?: (content: string) => void;
   onOpenWritingCanvas?: (content: string) => void;
   onDownloadReport?: (content: string) => void;
+  onTextAction?: (action: string, content: string) => void;
 }
 
 const MessageBubble: React.FC<Props> = ({ message, onSpeak, onOpenCodeCanvas, onOpenWritingCanvas, onDownloadReport }) => {
