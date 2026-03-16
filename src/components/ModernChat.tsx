@@ -516,6 +516,7 @@ const ModernChat: React.FC = () => {
                   onOpenCodeCanvas={setCodeCanvasContent}
                   onOpenWritingCanvas={setWritingCanvasContent}
                   onDownloadReport={activeMode === "deep-research" ? downloadReport : undefined}
+                  onTextAction={handleTextAction}
                 />
               ))}
               {isLoading && !chat.messages.find(m => m.role === "assistant" && m.isStreaming) && (
