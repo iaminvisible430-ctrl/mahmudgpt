@@ -1,8 +1,8 @@
 import React, { useState } from "react";
-import { Plus, MessageSquare, Code, Search, BarChart3, Lightbulb, Image, Pencil, Brain, Calculator, GraduationCap, FileSearch, X, Lock, Crown, Cpu, Zap } from "lucide-react";
+import { Plus, MessageSquare, Code, Search, BarChart3, Lightbulb, Image, Pencil, Brain, Calculator, GraduationCap, FileSearch, X, Lock, Crown, Cpu, Zap, BookOpen, Type, Briefcase } from "lucide-react";
 import { cn } from "@/lib/utils";
 
-export type AiMode = "assistant" | "codex" | "research" | "analyst" | "creative" | "image" | "writer" | "thinking" | "math" | "guided" | "deep-research";
+export type AiMode = "assistant" | "codex" | "research" | "analyst" | "creative" | "image" | "writer" | "thinking" | "math" | "guided" | "deep-research" | "study" | "text-tools" | "business";
 
 interface ModeConfig {
   id: AiMode;
@@ -16,6 +16,8 @@ interface ModeConfig {
 
 export const AI_MODES: ModeConfig[] = [
   { id: "assistant", label: "Assistant", icon: MessageSquare, description: "Fast general-purpose AI", color: "text-blue-400", model: "Gemini 3 Flash" },
+  { id: "study", label: "Study", icon: BookOpen, description: "Homework solver & exam prep", color: "text-amber-400", model: "Gemini 2.5 Flash" },
+  { id: "text-tools", label: "Text Tools", icon: Type, description: "Summarize, rewrite, enhance", color: "text-sky-400", model: "Gemini 2.5 Flash" },
   { id: "codex", label: "Codex", icon: Code, description: "Elite code generation & debugging", color: "text-green-400", model: "Gemini 2.5 Pro", pro: true },
   { id: "thinking", label: "Thinking", icon: Brain, description: "Deep reasoning & analysis", color: "text-purple-400", model: "Gemini 2.5 Pro", pro: true },
   { id: "research", label: "Research", icon: Search, description: "Research & analysis", color: "text-cyan-400", model: "Gemini 2.5 Flash" },
@@ -26,6 +28,7 @@ export const AI_MODES: ModeConfig[] = [
   { id: "image", label: "Image", icon: Image, description: "AI image generation", color: "text-indigo-400", model: "Gemini 3 Pro Image" },
   { id: "writer", label: "Writer", icon: Pencil, description: "Long-form writing canvas", color: "text-emerald-400", model: "Gemini 2.5 Flash" },
   { id: "guided", label: "Guided Learning", icon: GraduationCap, description: "Step-by-step tutoring", color: "text-teal-400", model: "Gemini 2.5 Flash" },
+  { id: "business", label: "Business", icon: Briefcase, description: "Strategy, plans & reports", color: "text-violet-400", model: "Gemini 2.5 Flash" },
 ];
 
 export const MODE_SYSTEM_PROMPTS: Record<AiMode, string> = {
@@ -40,6 +43,9 @@ export const MODE_SYSTEM_PROMPTS: Record<AiMode, string> = {
   math: "You are MahmudGPT in Math mode — a mathematics expert.",
   guided: "You are MahmudGPT in Guided Learning mode — an expert tutor.",
   "deep-research": "You are MahmudGPT in Deep Research mode.",
+  study: "You are MahmudGPT in Study mode — an academic assistant.",
+  "text-tools": "You are MahmudGPT in Text Tools mode — a text intelligence engine.",
+  business: "You are MahmudGPT in Business mode — a strategic advisor.",
 };
 
 interface Props {
