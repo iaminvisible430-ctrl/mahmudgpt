@@ -30,26 +30,29 @@ import { Skeleton } from "@/components/ui/skeleton";
 const MODE_COLORS: Record<string, string> = {
   assistant: "blue", codex: "purple", thinking: "purple", research: "cyan",
   "deep-research": "orange", math: "blue", analyst: "green", creative: "orange",
-  image: "purple", writer: "green", guided: "cyan",
+  image: "purple", writer: "green", guided: "cyan", study: "amber",
+  "text-tools": "sky", business: "violet",
 };
 
 const HERO_SUGGESTIONS = [
+  { text: "Solve this homework: Find the derivative of f(x) = 3x³ + 2x² - 5x + 1", emoji: "📝", label: "Study" },
+  { text: "Summarize and enhance this text for clarity", emoji: "✨", label: "Text Tools" },
   { text: "Write a Python web scraper", emoji: "🕷️", label: "Code" },
-  { text: "Explain quantum computing", emoji: "⚛️", label: "Learn" },
-  { text: "Solve ∫x²dx step-by-step", emoji: "📐", label: "Math" },
-  { text: "Deep research on AI ethics", emoji: "🔬", label: "Research" },
+  { text: "Explain quantum computing simply", emoji: "⚛️", label: "Learn" },
+  { text: "Create a business plan for an AI startup", emoji: "💼", label: "Business" },
   { text: "@Image A cyberpunk city at sunset", emoji: "🎨", label: "Create" },
-  { text: "Write a blog post about productivity", emoji: "✍️", label: "Write" },
 ];
 
 const MODE_OPTIONS = [
   { id: "assistant", icon: "🧠", label: "Think" },
+  { id: "study", icon: "📚", label: "Study" },
+  { id: "text-tools", icon: "✍️", label: "Text" },
   { id: "image", icon: "🖼", label: "Image" },
   { id: "codex", icon: "💻", label: "Code" },
   { id: "research", icon: "📊", label: "Research" },
   { id: "math", icon: "🧮", label: "Math" },
+  { id: "business", icon: "💼", label: "Business" },
   { id: "creative", icon: "🎨", label: "Creative" },
-  { id: "writer", icon: "📚", label: "Write" },
 ];
 
 const ModernChat: React.FC = () => {
