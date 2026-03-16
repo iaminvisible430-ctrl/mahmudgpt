@@ -2,8 +2,8 @@ import React, { useState } from "react";
 import {
   Plus, MessageSquare, Trash2, X, Crown, Sparkles, ChevronDown,
   Code, Search, Brain, Calculator, GraduationCap, Image, Pencil,
-  BarChart3, Lightbulb, FileSearch, Video, Mic, BookOpen,
-  Layers, Palette, Monitor, Headphones, Briefcase, Cpu
+  BarChart3, Lightbulb, FileSearch, BookOpen,
+  Palette, Briefcase, Type
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -30,13 +30,21 @@ const MODE_CATEGORIES: ModeCategory[] = [
     ],
   },
   {
+    label: "Study & Learn",
+    icon: BookOpen,
+    modes: [
+      { id: "study", label: "Study", icon: BookOpen, description: "Homework & exam prep" },
+      { id: "guided", label: "Guided", icon: GraduationCap, description: "Step-by-step tutor" },
+      { id: "math", label: "Math", icon: Calculator, description: "Advanced math" },
+    ],
+  },
+  {
     label: "Intelligence",
     icon: Brain,
     modes: [
       { id: "thinking", label: "Thinking", icon: Brain, description: "Deep reasoning", pro: true },
       { id: "research", label: "Research", icon: Search, description: "Research & analysis" },
       { id: "deep-research", label: "Deep Research", icon: FileSearch, description: "Multi-source report", pro: true },
-      { id: "math", label: "Math", icon: Calculator, description: "Advanced math" },
     ],
   },
   {
@@ -57,10 +65,11 @@ const MODE_CATEGORIES: ModeCategory[] = [
     ],
   },
   {
-    label: "Learning",
-    icon: GraduationCap,
+    label: "Text & Business",
+    icon: Briefcase,
     modes: [
-      { id: "guided", label: "Guided", icon: GraduationCap, description: "Step-by-step tutor" },
+      { id: "text-tools", label: "Text Tools", icon: Type, description: "Summarize & enhance" },
+      { id: "business", label: "Business", icon: Briefcase, description: "Strategy & plans" },
     ],
   },
 ];
@@ -249,7 +258,7 @@ const ChatSidebar: React.FC<Props> = ({
           )}
           <div className="flex items-center justify-center gap-1.5">
             <Sparkles className="h-2.5 w-2.5 text-primary/30" />
-            <p className="text-[8px] text-muted-foreground/30">MahmudGPT v2.0</p>
+            <p className="text-[8px] text-muted-foreground/30">MahmudGPT v3.0</p>
           </div>
         </div>
       </aside>
