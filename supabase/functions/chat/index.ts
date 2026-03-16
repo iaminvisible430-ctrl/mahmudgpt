@@ -140,6 +140,9 @@ const MODE_MODELS: Record<string, string> = {
   image: "google/gemini-3-flash-preview",           // Fast for image prompts
   writer: "google/gemini-2.5-flash",                // Good writing
   guided: "google/gemini-2.5-flash",                // Good teaching
+  study: "google/gemini-2.5-flash",                 // Study & homework
+  "text-tools": "google/gemini-2.5-flash",          // Text intelligence
+  business: "google/gemini-2.5-flash",              // Business intelligence
 };
 
 function isDeveloperQuestion(text: string): boolean {
