@@ -24,7 +24,7 @@ interface Props {
   onTextAction?: (action: string, content: string) => void;
 }
 
-const MessageBubble: React.FC<Props> = ({ message, onSpeak, onOpenCodeCanvas, onOpenWritingCanvas, onDownloadReport }) => {
+const MessageBubble: React.FC<Props> = ({ message, onSpeak, onOpenCodeCanvas, onOpenWritingCanvas, onDownloadReport, onTextAction }) => {
   const isUser = message.role === "user";
   const [copied, setCopied] = useState(false);
   const [displayedContent, setDisplayedContent] = useState("");
