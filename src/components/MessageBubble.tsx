@@ -199,6 +199,33 @@ const MessageBubble: React.FC<Props> = ({ message, onSpeak, onOpenCodeCanvas, on
                   {action.icon()}
                 </button>
               ))}
+
+              {/* Text Intelligence Quick Actions */}
+              {onTextAction && message.content.length > 50 && (
+                <div className="flex items-center gap-0.5 ml-1 pl-1 border-l border-border/20">
+                  <button
+                    onClick={() => onTextAction("summarize", message.content)}
+                    className="p-1.5 sm:p-2 rounded-xl hover:bg-accent/50 text-muted-foreground hover:text-foreground transition-all active:scale-90"
+                    title="Summarize"
+                  >
+                    <AlignLeft className="h-3 w-3 sm:h-3.5 sm:w-3.5" />
+                  </button>
+                  <button
+                    onClick={() => onTextAction("rewrite", message.content)}
+                    className="p-1.5 sm:p-2 rounded-xl hover:bg-accent/50 text-muted-foreground hover:text-foreground transition-all active:scale-90"
+                    title="Rewrite"
+                  >
+                    <RefreshCw className="h-3 w-3 sm:h-3.5 sm:w-3.5" />
+                  </button>
+                  <button
+                    onClick={() => onTextAction("enhance", message.content)}
+                    className="p-1.5 sm:p-2 rounded-xl hover:bg-accent/50 text-muted-foreground hover:text-foreground transition-all active:scale-90"
+                    title="Enhance"
+                  >
+                    <Wand2 className="h-3 w-3 sm:h-3.5 sm:w-3.5" />
+                  </button>
+                </div>
+              )}
             </div>
           )}
         </div>
