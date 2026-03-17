@@ -2,8 +2,8 @@ import React, { useState } from "react";
 import {
   Plus, MessageSquare, Trash2, X, Crown, Sparkles, ChevronDown,
   Code, Search, Brain, Calculator, GraduationCap, Image, Pencil,
-  BarChart3, Lightbulb, FileSearch, BookOpen,
-  Palette, Briefcase, Type
+  BarChart3, Lightbulb, FileSearch, BookOpen, Video, Music,
+  Palette, Briefcase, Type, Layers, Heart, Globe
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -33,9 +33,18 @@ const MODE_CATEGORIES: ModeCategory[] = [
     label: "Study & Learn",
     icon: BookOpen,
     modes: [
-      { id: "study", label: "Study", icon: BookOpen, description: "Homework & exam prep" },
-      { id: "guided", label: "Guided", icon: GraduationCap, description: "Step-by-step tutor" },
-      { id: "math", label: "Math", icon: Calculator, description: "Advanced math" },
+      { id: "study", label: "Study", icon: BookOpen, description: "Homework, exams, memorization" },
+      { id: "guided", label: "Guided Tutor", icon: GraduationCap, description: "Adaptive step-by-step tutor" },
+      { id: "math", label: "Math", icon: Calculator, description: "Advanced math & LaTeX" },
+    ],
+  },
+  {
+    label: "Text & Business",
+    icon: Briefcase,
+    modes: [
+      { id: "text-tools", label: "Text Tools", icon: Type, description: "Summarize, rewrite, analyze" },
+      { id: "business", label: "Business", icon: Briefcase, description: "Strategy, plans & reports" },
+      { id: "health", label: "Health Mode", icon: Heart, description: "Productivity tracking" },
     ],
   },
   {
@@ -44,7 +53,8 @@ const MODE_CATEGORIES: ModeCategory[] = [
     modes: [
       { id: "thinking", label: "Thinking", icon: Brain, description: "Deep reasoning", pro: true },
       { id: "research", label: "Research", icon: Search, description: "Research & analysis" },
-      { id: "deep-research", label: "Deep Research", icon: FileSearch, description: "Multi-source report", pro: true },
+      { id: "deep-research", label: "Deep Research", icon: FileSearch, description: "50-100 source report", pro: true },
+      { id: "meta", label: "Meta AI", icon: Layers, description: "Multi-AI orchestration", pro: true },
     ],
   },
   {
@@ -56,20 +66,12 @@ const MODE_CATEGORIES: ModeCategory[] = [
     ],
   },
   {
-    label: "Creative",
+    label: "Creative & Media",
     icon: Palette,
     modes: [
-      { id: "creative", label: "Creative", icon: Lightbulb, description: "Brainstorming" },
-      { id: "image", label: "Image", icon: Image, description: "AI image gen" },
-      { id: "writer", label: "Writer", icon: Pencil, description: "Writing canvas" },
-    ],
-  },
-  {
-    label: "Text & Business",
-    icon: Briefcase,
-    modes: [
-      { id: "text-tools", label: "Text Tools", icon: Type, description: "Summarize & enhance" },
-      { id: "business", label: "Business", icon: Briefcase, description: "Strategy & plans" },
+      { id: "creative", label: "Creative", icon: Lightbulb, description: "Brainstorming & ideas" },
+      { id: "image", label: "Image", icon: Image, description: "AI image gen & style transfer" },
+      { id: "writer", label: "Writer", icon: Pencil, description: "Writing canvas & export" },
     ],
   },
 ];
@@ -103,10 +105,7 @@ const ChatSidebar: React.FC<Props> = ({
   };
 
   const handleModeSelect = (mode: typeof MODE_CATEGORIES[0]["modes"][0]) => {
-    if (mode.pro && !isPro) {
-      onLockedMode?.();
-      return;
-    }
+    if (mode.pro && !isPro) { onLockedMode?.(); return; }
     onModeChange(mode.id);
   };
 
@@ -119,13 +118,8 @@ const ChatSidebar: React.FC<Props> = ({
         "bg-card/80 backdrop-blur-2xl",
         isOpen ? "translate-x-0" : "-translate-x-full md:translate-x-0 md:w-0 md:border-0 md:overflow-hidden"
       )}>
-        {/* Header */}
         <div className="p-3 flex items-center justify-between border-b border-border/10">
-          <Button
-            variant="ghost" size="sm"
-            className="flex-1 justify-start gap-2 hover:bg-primary/5 text-xs h-8"
-            onClick={onNew}
-          >
+          <Button variant="ghost" size="sm" className="flex-1 justify-start gap-2 hover:bg-primary/5 text-xs h-8 spring-button" onClick={onNew}>
             <Plus className="h-3.5 w-3.5 text-primary" /> New Chat
           </Button>
           <Button variant="ghost" size="icon" className="h-7 w-7 md:hidden" onClick={onClose}>
@@ -133,12 +127,9 @@ const ChatSidebar: React.FC<Props> = ({
           </Button>
         </div>
 
-        {/* Mode Navigation */}
         <div className="flex-1 overflow-y-auto no-scrollbar">
           <div className="px-2 pt-3 pb-1">
-            <p className="text-[9px] font-semibold uppercase tracking-wider text-muted-foreground/40 px-2 mb-2">
-              Modes
-            </p>
+            <p className="text-[9px] font-semibold uppercase tracking-wider text-muted-foreground/40 px-2 mb-2">Modules</p>
           </div>
 
           {MODE_CATEGORIES.map(cat => {
@@ -151,16 +142,13 @@ const ChatSidebar: React.FC<Props> = ({
                 <button
                   onClick={() => toggleCategory(cat.label)}
                   className={cn(
-                    "w-full flex items-center gap-2 px-2 py-1.5 rounded-lg text-[11px] font-medium transition-all",
+                    "w-full flex items-center gap-2 px-2 py-1.5 rounded-lg text-[11px] font-medium transition-all spring-button",
                     hasActiveMode ? "text-foreground" : "text-muted-foreground hover:text-foreground hover:bg-accent/30"
                   )}
                 >
                   <CatIcon className={cn("h-3.5 w-3.5", hasActiveMode && "text-primary")} />
                   <span className="flex-1 text-left">{cat.label}</span>
-                  <ChevronDown className={cn(
-                    "h-3 w-3 transition-transform duration-200",
-                    !isExpanded && "-rotate-90"
-                  )} />
+                  <ChevronDown className={cn("h-3 w-3 transition-transform duration-200", !isExpanded && "-rotate-90")} />
                 </button>
 
                 {isExpanded && (
@@ -175,7 +163,7 @@ const ChatSidebar: React.FC<Props> = ({
                           key={mode.id}
                           onClick={() => handleModeSelect(mode)}
                           className={cn(
-                            "w-full flex items-center gap-2 px-2 py-1.5 rounded-lg text-[11px] transition-all group",
+                            "w-full flex items-center gap-2 px-2 py-1.5 rounded-lg text-[11px] transition-all group spring-button",
                             isActive
                               ? "bg-primary/10 text-primary font-medium"
                               : locked
@@ -186,9 +174,7 @@ const ChatSidebar: React.FC<Props> = ({
                           <Icon className={cn("h-3 w-3", isActive && "text-primary")} />
                           <span className="flex-1 text-left truncate">{mode.label}</span>
                           {locked && <Crown className="h-2.5 w-2.5 text-primary/40" />}
-                          {isActive && (
-                            <div className="h-1.5 w-1.5 rounded-full bg-primary animate-pulse" />
-                          )}
+                          {isActive && <div className="h-1.5 w-1.5 rounded-full bg-primary animate-pulse" />}
                         </button>
                       );
                     })}
@@ -198,7 +184,7 @@ const ChatSidebar: React.FC<Props> = ({
             );
           })}
 
-          {/* History Section */}
+          {/* History */}
           <div className="px-2 mt-4">
             <button
               onClick={() => setShowHistory(!showHistory)}
@@ -245,12 +231,11 @@ const ChatSidebar: React.FC<Props> = ({
           )}
         </div>
 
-        {/* Footer */}
         <div className="p-3 border-t border-border/10 space-y-2">
           {onUpgrade && !isPro && (
             <button
               onClick={onUpgrade}
-              className="w-full flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl text-[10px] font-semibold shiny-button text-primary-foreground"
+              className="w-full flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl text-[10px] font-semibold shiny-button text-primary-foreground spring-button"
             >
               <Crown className="h-3 w-3" />
               Upgrade to Pro
@@ -258,7 +243,7 @@ const ChatSidebar: React.FC<Props> = ({
           )}
           <div className="flex items-center justify-center gap-1.5">
             <Sparkles className="h-2.5 w-2.5 text-primary/30" />
-            <p className="text-[8px] text-muted-foreground/30">MahmudGPT v3.0</p>
+            <p className="text-[8px] text-muted-foreground/30">MahmudGPT v4.0</p>
           </div>
         </div>
       </aside>

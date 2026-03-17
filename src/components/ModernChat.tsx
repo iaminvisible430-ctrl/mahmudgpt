@@ -31,16 +31,17 @@ const MODE_COLORS: Record<string, string> = {
   assistant: "blue", codex: "purple", thinking: "purple", research: "cyan",
   "deep-research": "orange", math: "blue", analyst: "green", creative: "orange",
   image: "purple", writer: "green", guided: "cyan", study: "amber",
-  "text-tools": "sky", business: "violet",
+  "text-tools": "sky", business: "violet", meta: "purple", health: "green",
+  live: "cyan",
 };
 
 const HERO_SUGGESTIONS = [
   { text: "Solve this homework: Find the derivative of f(x) = 3x³ + 2x² - 5x + 1", emoji: "📝", label: "Study" },
-  { text: "Summarize and enhance this text for clarity", emoji: "✨", label: "Text Tools" },
-  { text: "Write a Python web scraper", emoji: "🕷️", label: "Code" },
-  { text: "Explain quantum computing simply", emoji: "⚛️", label: "Learn" },
+  { text: "Summarize and enhance this text for clarity and readability", emoji: "✨", label: "Text Tools" },
+  { text: "Write a Python web scraper with error handling", emoji: "🕷️", label: "Code" },
+  { text: "Explain quantum computing simply with analogies", emoji: "⚛️", label: "Learn" },
   { text: "Create a business plan for an AI startup", emoji: "💼", label: "Business" },
-  { text: "@Image A cyberpunk city at sunset", emoji: "🎨", label: "Create" },
+  { text: "@Image A cyberpunk city at sunset with neon reflections", emoji: "🎨", label: "Create" },
 ];
 
 const MODE_OPTIONS = [
@@ -53,6 +54,8 @@ const MODE_OPTIONS = [
   { id: "math", icon: "🧮", label: "Math" },
   { id: "business", icon: "💼", label: "Business" },
   { id: "creative", icon: "🎨", label: "Creative" },
+  { id: "meta", icon: "🔮", label: "Meta AI" },
+  { id: "health", icon: "❤️", label: "Health" },
 ];
 
 const ModernChat: React.FC = () => {

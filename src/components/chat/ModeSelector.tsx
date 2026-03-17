@@ -1,8 +1,15 @@
 import React, { useState } from "react";
-import { Plus, MessageSquare, Code, Search, BarChart3, Lightbulb, Image, Pencil, Brain, Calculator, GraduationCap, FileSearch, X, Lock, Crown, Cpu, Zap, BookOpen, Type, Briefcase } from "lucide-react";
+import {
+  Plus, MessageSquare, Code, Search, BarChart3, Lightbulb, Image, Pencil, Brain,
+  Calculator, GraduationCap, FileSearch, X, Lock, Crown, Cpu, Zap, BookOpen,
+  Type, Briefcase, Video, Music, Layers, Activity, Heart, Globe
+} from "lucide-react";
 import { cn } from "@/lib/utils";
 
-export type AiMode = "assistant" | "codex" | "research" | "analyst" | "creative" | "image" | "writer" | "thinking" | "math" | "guided" | "deep-research" | "study" | "text-tools" | "business";
+export type AiMode =
+  | "assistant" | "codex" | "research" | "analyst" | "creative" | "image"
+  | "writer" | "thinking" | "math" | "guided" | "deep-research" | "study"
+  | "text-tools" | "business" | "live" | "meta" | "health";
 
 interface ModeConfig {
   id: AiMode;
@@ -16,19 +23,21 @@ interface ModeConfig {
 
 export const AI_MODES: ModeConfig[] = [
   { id: "assistant", label: "Assistant", icon: MessageSquare, description: "Fast general-purpose AI", color: "text-blue-400", model: "Gemini 3 Flash" },
-  { id: "study", label: "Study", icon: BookOpen, description: "Homework solver & exam prep", color: "text-amber-400", model: "Gemini 2.5 Flash" },
-  { id: "text-tools", label: "Text Tools", icon: Type, description: "Summarize, rewrite, enhance", color: "text-sky-400", model: "Gemini 2.5 Flash" },
+  { id: "study", label: "Study", icon: BookOpen, description: "Homework solver, exam prep, adaptive learning", color: "text-amber-400", model: "Gemini 2.5 Flash" },
+  { id: "text-tools", label: "Text Tools", icon: Type, description: "Summarize, rewrite, enhance, analyze", color: "text-sky-400", model: "Gemini 2.5 Flash" },
   { id: "codex", label: "Codex", icon: Code, description: "Elite code generation & debugging", color: "text-green-400", model: "Gemini 2.5 Pro", pro: true },
-  { id: "thinking", label: "Thinking", icon: Brain, description: "Deep reasoning & analysis", color: "text-purple-400", model: "Gemini 2.5 Pro", pro: true },
+  { id: "thinking", label: "Thinking", icon: Brain, description: "Deep reasoning & multi-step analysis", color: "text-purple-400", model: "Gemini 3 Pro", pro: true },
   { id: "research", label: "Research", icon: Search, description: "Research & analysis", color: "text-cyan-400", model: "Gemini 2.5 Flash" },
-  { id: "deep-research", label: "Deep Research", icon: FileSearch, description: "Exhaustive multi-source report", color: "text-orange-400", model: "Gemini 2.5 Pro", pro: true },
-  { id: "math", label: "Math", icon: Calculator, description: "Advanced math with LaTeX", color: "text-yellow-400", model: "Gemini 2.5 Pro" },
-  { id: "analyst", label: "Analyst", icon: BarChart3, description: "Data & topic analysis", color: "text-rose-400", model: "Gemini 2.5 Flash" },
+  { id: "deep-research", label: "Deep Research", icon: FileSearch, description: "50-100 source exhaustive report", color: "text-orange-400", model: "Gemini 2.5 Pro", pro: true },
+  { id: "math", label: "Math", icon: Calculator, description: "Advanced math with LaTeX", color: "text-yellow-400", model: "Gemini 3 Pro" },
+  { id: "analyst", label: "Analyst", icon: BarChart3, description: "Data analysis & visualization", color: "text-rose-400", model: "Gemini 2.5 Flash" },
   { id: "creative", label: "Creative", icon: Lightbulb, description: "Creative writing & brainstorming", color: "text-pink-400", model: "Gemini 3 Flash" },
-  { id: "image", label: "Image", icon: Image, description: "AI image generation", color: "text-indigo-400", model: "Gemini 3 Pro Image" },
+  { id: "image", label: "Image", icon: Image, description: "AI image generation & style transfer", color: "text-indigo-400", model: "Gemini 3 Pro Image" },
   { id: "writer", label: "Writer", icon: Pencil, description: "Long-form writing canvas", color: "text-emerald-400", model: "Gemini 2.5 Flash" },
-  { id: "guided", label: "Guided Learning", icon: GraduationCap, description: "Step-by-step tutoring", color: "text-teal-400", model: "Gemini 2.5 Flash" },
-  { id: "business", label: "Business", icon: Briefcase, description: "Strategy, plans & reports", color: "text-violet-400", model: "Gemini 2.5 Flash" },
+  { id: "guided", label: "Guided Tutor", icon: GraduationCap, description: "Step-by-step adaptive tutoring", color: "text-teal-400", model: "Gemini 2.5 Flash" },
+  { id: "business", label: "Business", icon: Briefcase, description: "Strategy, plans, reports & productivity", color: "text-violet-400", model: "Gemini 2.5 Flash" },
+  { id: "meta", label: "Meta AI", icon: Layers, description: "Self-improving multi-AI orchestration", color: "text-fuchsia-400", model: "Gemini 2.5 Pro", pro: true },
+  { id: "health", label: "Health Mode", icon: Heart, description: "Productivity & wellness tracking", color: "text-red-400", model: "Gemini 2.5 Flash" },
 ];
 
 export const MODE_SYSTEM_PROMPTS: Record<AiMode, string> = {
@@ -46,6 +55,9 @@ export const MODE_SYSTEM_PROMPTS: Record<AiMode, string> = {
   study: "You are MahmudGPT in Study mode — an academic assistant.",
   "text-tools": "You are MahmudGPT in Text Tools mode — a text intelligence engine.",
   business: "You are MahmudGPT in Business mode — a strategic advisor.",
+  live: "You are MahmudGPT in Live mode — interactive real-time assistant.",
+  meta: "You are MahmudGPT in Meta Intelligence mode — self-improving orchestrator.",
+  health: "You are MahmudGPT in Health Mode — productivity and wellness tracker.",
 };
 
 interface Props {
@@ -57,15 +69,11 @@ interface Props {
 
 const ModeSelector: React.FC<Props> = ({ activeMode, onModeChange, isPro = false, onLockedMode }) => {
   const [isOpen, setIsOpen] = useState(false);
-  const activeConfig = AI_MODES.find(m => m.id === activeMode)!;
+  const activeConfig = AI_MODES.find(m => m.id === activeMode) || AI_MODES[0];
   const ActiveIcon = activeConfig.icon;
 
   const handleSelect = (mode: ModeConfig) => {
-    if (mode.pro && !isPro) {
-      onLockedMode?.();
-      setIsOpen(false);
-      return;
-    }
+    if (mode.pro && !isPro) { onLockedMode?.(); setIsOpen(false); return; }
     onModeChange(mode.id);
     setIsOpen(false);
   };
@@ -76,7 +84,7 @@ const ModeSelector: React.FC<Props> = ({ activeMode, onModeChange, isPro = false
         <button
           onClick={() => setIsOpen(!isOpen)}
           className={cn(
-            "flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium transition-all",
+            "flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium transition-all spring-button",
             "border border-border/50 hover:border-primary/50 bg-accent/30 hover:bg-accent/50 backdrop-blur-sm"
           )}
         >
@@ -92,7 +100,7 @@ const ModeSelector: React.FC<Props> = ({ activeMode, onModeChange, isPro = false
       {isOpen && (
         <>
           <div className="fixed inset-0 z-40" onClick={() => setIsOpen(false)} />
-          <div className="absolute left-0 top-full mt-2 z-50 w-72 sm:w-80 glass-panel-strong rounded-xl shadow-2xl p-2 animate-scale-in max-h-[60vh] overflow-y-auto rgb-border">
+          <div className="absolute left-0 top-full mt-2 z-50 w-72 sm:w-80 liquid-glass rounded-xl shadow-2xl p-2 animate-scale-in max-h-[60vh] overflow-y-auto rgb-border">
             <div className="flex items-center justify-between px-2 pb-2 mb-1 border-b border-border/20">
               <span className="text-xs font-semibold text-muted-foreground">Select Mode</span>
               <button onClick={() => setIsOpen(false)} className="p-1 rounded hover:bg-accent/50">
@@ -108,7 +116,7 @@ const ModeSelector: React.FC<Props> = ({ activeMode, onModeChange, isPro = false
                     key={mode.id}
                     onClick={() => handleSelect(mode)}
                     className={cn(
-                      "flex items-center gap-3 w-full px-3 py-2.5 rounded-lg text-left transition-all group",
+                      "flex items-center gap-3 w-full px-3 py-2.5 rounded-lg text-left transition-all group spring-button",
                       activeMode === mode.id
                         ? "bg-primary/10 text-foreground"
                         : locked
