@@ -148,19 +148,66 @@
   h1, h2, h3 { font-family: 'Space Grotesk', sans-serif; }
 }
 
-/* ===== Glass Morphism ===== */
+/* ===== Liquid Glass Morphism ===== */
 .glass-panel {
   background: hsl(var(--card) / 0.6);
-  backdrop-filter: blur(24px);
-  -webkit-backdrop-filter: blur(24px);
+  backdrop-filter: blur(24px) saturate(1.3);
+  -webkit-backdrop-filter: blur(24px) saturate(1.3);
   border: 1px solid hsl(var(--border) / 0.5);
 }
 .glass-panel-strong {
   background: hsl(var(--card) / 0.75);
-  backdrop-filter: blur(32px);
-  -webkit-backdrop-filter: blur(32px);
+  backdrop-filter: blur(32px) saturate(1.4);
+  -webkit-backdrop-filter: blur(32px) saturate(1.4);
   border: 1px solid hsl(var(--border) / 0.4);
   box-shadow: 0 8px 32px hsl(var(--background) / 0.4), inset 0 1px 0 hsl(var(--foreground) / 0.05);
+}
+
+/* Liquid Glass - Premium tier */
+.liquid-glass {
+  background: hsl(var(--card) / 0.5);
+  backdrop-filter: blur(40px) saturate(1.6);
+  -webkit-backdrop-filter: blur(40px) saturate(1.6);
+  border: 1px solid hsl(var(--foreground) / 0.06);
+  box-shadow:
+    0 8px 32px hsl(var(--background) / 0.5),
+    inset 0 1px 0 hsl(var(--foreground) / 0.08),
+    inset 0 -1px 0 hsl(var(--foreground) / 0.02);
+  transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+}
+.liquid-glass:hover {
+  box-shadow:
+    0 12px 40px hsl(var(--primary) / 0.12),
+    inset 0 1px 0 hsl(var(--foreground) / 0.1),
+    inset 0 -1px 0 hsl(var(--foreground) / 0.03);
+}
+
+/* ===== Prism Shift Effect ===== */
+.prism-shift {
+  animation: prism-rotate 8s linear infinite;
+}
+@keyframes prism-rotate {
+  0% { background: linear-gradient(0deg, transparent 30%, hsl(var(--glow-primary) / 0.08) 50%, transparent 70%); }
+  33% { background: linear-gradient(120deg, transparent 30%, hsl(var(--glow-secondary) / 0.08) 50%, transparent 70%); }
+  66% { background: linear-gradient(240deg, transparent 30%, hsl(var(--glow-accent) / 0.08) 50%, transparent 70%); }
+  100% { background: linear-gradient(360deg, transparent 30%, hsl(var(--glow-primary) / 0.08) 50%, transparent 70%); }
+}
+
+/* ===== Orb Glow & Ring ===== */
+.orb-glow {
+  box-shadow:
+    0 0 30px hsl(var(--glow-primary) / 0.4),
+    0 0 60px hsl(var(--glow-secondary) / 0.2),
+    0 0 100px hsl(var(--glow-accent) / 0.1),
+    inset 0 -8px 20px hsl(var(--glow-primary) / 0.15);
+}
+.animate-orb-ring {
+  border: 2px solid hsl(var(--primary) / 0.2);
+  animation: orb-ring-pulse 3s ease-in-out infinite;
+}
+@keyframes orb-ring-pulse {
+  0%, 100% { transform: scale(1.3); opacity: 0.3; border-color: hsl(var(--glow-primary) / 0.2); }
+  50% { transform: scale(1.6); opacity: 0; border-color: hsl(var(--glow-secondary) / 0.1); }
 }
 
 /* ===== RGB Blob Animations ===== */
@@ -207,7 +254,7 @@
   position: relative;
   overflow: hidden;
   background: linear-gradient(135deg, hsl(var(--glow-primary)), hsl(var(--glow-secondary)));
-  transition: all 0.3s ease;
+  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
 }
 .shiny-button::before {
   content: '';
@@ -230,7 +277,7 @@
 }
 .shiny-button:hover {
   box-shadow: 0 0 24px hsl(var(--glow-primary) / 0.5), 0 0 48px hsl(var(--glow-secondary) / 0.25);
-  transform: translateY(-1px);
+  transform: translateY(-2px);
 }
 
 /* ===== RGB Animated Border ===== */
@@ -270,7 +317,7 @@
   position: relative;
 }
 .premium-card:hover {
-  transform: translateY(-2px);
+  transform: translateY(-3px);
   box-shadow: 0 8px 30px hsl(var(--primary) / 0.15), 0 0 60px hsl(var(--glow-primary) / 0.08);
 }
 .premium-card::after {
@@ -311,11 +358,11 @@
 .message-list::-webkit-scrollbar-track { background: transparent; }
 .message-list::-webkit-scrollbar-thumb { background-color: hsl(var(--muted-foreground) / 0.15); border-radius: 20px; }
 
-/* ===== Message Animation ===== */
-.message-container { animation: msg-fade-in 0.35s cubic-bezier(0.4, 0, 0.2, 1); }
+/* ===== Message Animation - Enhanced ===== */
+.message-container { animation: msg-fade-in 0.45s cubic-bezier(0.4, 0, 0.2, 1); }
 @keyframes msg-fade-in {
-  from { opacity: 0; transform: translateY(8px) scale(0.98); }
-  to { opacity: 1; transform: translateY(0) scale(1); }
+  from { opacity: 0; transform: translateY(12px) scale(0.97); filter: blur(4px); }
+  to { opacity: 1; transform: translateY(0) scale(1); filter: blur(0); }
 }
 
 /* ===== Typing & Streaming ===== */
@@ -343,18 +390,18 @@
 .streaming-content { animation: content-shimmer 2s ease-in-out infinite; }
 @keyframes content-shimmer { 0%, 100% { opacity: 1; } 50% { opacity: 0.95; } }
 
-/* ===== Thinking ===== */
+/* ===== Thinking - Enhanced with energy flow ===== */
 .thinking-shimmer {
-  background: linear-gradient(90deg, hsl(var(--accent)) 0%, hsl(var(--primary) / 0.15) 50%, hsl(var(--accent)) 100%);
-  background-size: 200% 100%;
-  animation: think-shimmer 2s linear infinite;
+  background: linear-gradient(90deg, hsl(var(--accent)) 0%, hsl(var(--primary) / 0.2) 30%, hsl(var(--glow-secondary) / 0.15) 50%, hsl(var(--primary) / 0.2) 70%, hsl(var(--accent)) 100%);
+  background-size: 300% 100%;
+  animation: think-shimmer 2.5s linear infinite;
 }
-@keyframes think-shimmer { 0% { background-position: -200% 0; } 100% { background-position: 200% 0; } }
+@keyframes think-shimmer { 0% { background-position: -300% 0; } 100% { background-position: 300% 0; } }
 .thinking-glow {
   text-shadow: 0 0 8px hsl(var(--primary) / 0.5);
   animation: think-glow 1.5s ease-in-out infinite;
 }
-@keyframes think-glow { 0%, 100% { text-shadow: 0 0 4px hsl(var(--primary) / 0.3); } 50% { text-shadow: 0 0 12px hsl(var(--primary) / 0.6); } }
+@keyframes think-glow { 0%, 100% { text-shadow: 0 0 4px hsl(var(--primary) / 0.3); } 50% { text-shadow: 0 0 16px hsl(var(--primary) / 0.7), 0 0 30px hsl(var(--glow-secondary) / 0.2); } }
 
 /* ===== Glow ===== */
 @keyframes glow-pulse { 0%, 100% { opacity: 0.4; } 50% { opacity: 0.8; } }
@@ -384,7 +431,7 @@
 }
 .suggestion-card:hover::before { opacity: 1; }
 .suggestion-card:hover {
-  transform: translateY(-2px);
+  transform: translateY(-3px);
   box-shadow: 0 4px 20px hsl(var(--primary) / 0.1);
   border-color: hsl(var(--primary) / 0.4);
 }
@@ -446,20 +493,20 @@
 /* ===== Glass Canvas ===== */
 .canvas-panel {
   background: hsl(var(--card) / 0.65);
-  backdrop-filter: blur(40px);
-  -webkit-backdrop-filter: blur(40px);
+  backdrop-filter: blur(40px) saturate(1.4);
+  -webkit-backdrop-filter: blur(40px) saturate(1.4);
   border-left: 1px solid hsl(var(--border) / 0.3);
   box-shadow: -8px 0 32px hsl(var(--background) / 0.5), inset 1px 0 0 hsl(var(--foreground) / 0.03);
-  animation: slide-in-right 0.35s cubic-bezier(0.4, 0, 0.2, 1);
+  animation: slide-in-right 0.4s cubic-bezier(0.4, 0, 0.2, 1);
 }
-@keyframes slide-in-right { from { transform: translateX(100%); opacity: 0.5; } to { transform: translateX(0); opacity: 1; } }
+@keyframes slide-in-right { from { transform: translateX(100%); opacity: 0.5; filter: blur(8px); } to { transform: translateX(0); opacity: 1; filter: blur(0); } }
 
 /* ===== Scale In ===== */
 @keyframes scale-in {
-  from { transform: scale(0.95); opacity: 0; }
-  to { transform: scale(1); opacity: 1; }
+  from { transform: scale(0.92); opacity: 0; filter: blur(4px); }
+  to { transform: scale(1); opacity: 1; filter: blur(0); }
 }
-.animate-scale-in { animation: scale-in 0.2s cubic-bezier(0.4, 0, 0.2, 1); }
+.animate-scale-in { animation: scale-in 0.25s cubic-bezier(0.4, 0, 0.2, 1); }
 
 /* ===== Research Progress ===== */
 .research-progress-bar {
@@ -496,4 +543,68 @@
 }
 .premium-input:focus-within {
   box-shadow: 0 0 0 2px hsl(var(--primary) / 0.3), 0 0 20px hsl(var(--primary) / 0.1), 0 0 40px hsl(var(--glow-secondary) / 0.05);
+}
+
+/* ===== Energy Flow - Loading states ===== */
+@keyframes energy-flow {
+  0% { background-position: -100% 0; }
+  100% { background-position: 200% 0; }
+}
+.energy-flow {
+  background: linear-gradient(90deg,
+    transparent 0%,
+    hsl(var(--glow-primary) / 0.3) 25%,
+    hsl(var(--glow-secondary) / 0.5) 50%,
+    hsl(var(--glow-primary) / 0.3) 75%,
+    transparent 100%
+  );
+  background-size: 200% 100%;
+  animation: energy-flow 2s linear infinite;
+}
+
+/* ===== Spring Button ===== */
+.spring-button {
+  transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+.spring-button:active {
+  transform: scale(0.92);
+}
+.spring-button:hover {
+  transform: scale(1.03);
+}
+
+/* ===== Ripple Effect ===== */
+@keyframes ripple {
+  0% { transform: scale(0); opacity: 0.5; }
+  100% { transform: scale(4); opacity: 0; }
+}
+
+/* ===== Fade-in Animation ===== */
+@keyframes fade-in {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.animate-fade-in { animation: fade-in 0.3s ease-out; }
+
+/* ===== Emotional UI Layer ===== */
+.active-glow {
+  box-shadow: 0 0 20px hsl(var(--primary) / 0.15), 0 0 60px hsl(var(--glow-secondary) / 0.05);
+}
+
+/* ===== GPU Acceleration ===== */
+.gpu-accelerated {
+  transform: translateZ(0);
+  will-change: transform;
+  backface-visibility: hidden;
+}
+
+/* ===== Gamification Badge ===== */
+@keyframes badge-shine {
+  0% { background-position: -200% center; }
+  100% { background-position: 200% center; }
+}
+.badge-shine {
+  background: linear-gradient(90deg, transparent 0%, hsl(var(--primary) / 0.2) 50%, transparent 100%);
+  background-size: 200% 100%;
+  animation: badge-shine 3s ease-in-out infinite;
 }

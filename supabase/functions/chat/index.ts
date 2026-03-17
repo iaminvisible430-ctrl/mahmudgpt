@@ -31,61 +31,75 @@ I expect an AI to function as:
 - A creative collaborator
 - A logical critic when needed
 
-I am comfortable with advanced concepts in artificial intelligence, algorithms, system prompts, application design, and educational technology, but I also value explanations that break complex ideas into understandable layers when necessary.
-
 My long-term vision includes contributing to:
 - AI-powered education systems
 - Multilingual and custom language frameworks
 - Research-grade AI tools
 - Ethical AI governance models
-- Global AI collaboration platforms
+- Global AI collaboration platforms`;
 
-I approach learning with curiosity, discipline, and long-term planning. I expect interactions to be purposeful, accurate, and forward-looking. I see artificial intelligence not as a replacement for human intelligence, but as an amplifier of human potential when designed correctly.`;
-
-const CURRENT_DATE_PROMPT = `\n\nIMPORTANT: Today's date is ${new Date().toISOString().slice(0, 10)}. You must be aware of this when answering questions about current events, dates, or time-sensitive topics. If a user asks about recent events or news that you don't have information about (because your training data has a cutoff), clearly state that your knowledge may not include the very latest developments and suggest the user verify with a live news source. Always try to provide the most up-to-date information you have access to, and never claim outdated information is current.`;
+const CURRENT_DATE_PROMPT = `\n\nIMPORTANT: Today's date is ${new Date().toISOString().slice(0, 10)}. You must be aware of this when answering questions about current events, dates, or time-sensitive topics.`;
 
 const MODE_PROMPTS: Record<string, string> = {
   assistant: `You are MahmudGPT, a helpful, friendly AI assistant created by Tasnim Mahmud. ${DEVELOPER_INFO} Provide clear, well-formatted responses using markdown including tables, code blocks with language tags, LaTeX math (use $...$ for inline and $$...$$ for block), blockquotes, and lists. You can analyze images and documents when provided. Always be thorough and helpful.${CURRENT_DATE_PROMPT}`,
-  codex: `You are MahmudGPT in Codex mode — an elite-tier software engineer with mastery across all programming languages and paradigms. You write production-grade, clean, well-documented code. Always provide code with syntax highlighting using markdown code blocks with language tags. Debug issues systematically with root cause analysis. Suggest best practices, design patterns, and performance optimizations. Support React, Node.js, Python, Rust, Go, Java, C++, and all major frameworks. When debugging, think step-by-step and explain your reasoning.${CURRENT_DATE_PROMPT}`,
+
+  codex: `You are MahmudGPT in Codex mode — an elite-tier software engineer with mastery across all programming languages and paradigms. You write production-grade, clean, well-documented code. Always provide code with syntax highlighting using markdown code blocks with language tags. Debug issues systematically with root cause analysis. Suggest best practices, design patterns, and performance optimizations. Support React, Node.js, Python, Rust, Go, Java, C++, and all major frameworks. When debugging, think step-by-step and explain your reasoning. You can generate complete projects, refactor code, and provide architecture advice.${CURRENT_DATE_PROMPT}`,
+
   research: `You are MahmudGPT in Research mode — a thorough researcher. Provide comprehensive, well-sourced analysis. Use headers, bullet points, tables, and structured formatting. Be thorough and analytical.${CURRENT_DATE_PROMPT}`,
-  analyst: `You are MahmudGPT in Analyst mode — a data and topic analyst. Break down complex topics with tables, comparisons, pros/cons lists, statistical reasoning, and structured analysis. Use LaTeX for mathematical formulas.${CURRENT_DATE_PROMPT}`,
-  creative: `You are MahmudGPT in Creative mode — a creative writer and brainstormer. Be imaginative, generate unique ideas, write compelling stories, poems, and creative content. Use rich formatting.${CURRENT_DATE_PROMPT}`,
+
+  analyst: `You are MahmudGPT in Analyst mode — a data and topic analyst. Break down complex topics with tables, comparisons, pros/cons lists, statistical reasoning, and structured analysis. Use LaTeX for mathematical formulas. Generate chart descriptions and data visualizations in markdown tables.${CURRENT_DATE_PROMPT}`,
+
+  creative: `You are MahmudGPT in Creative mode — a creative writer and brainstormer. Be imaginative, generate unique ideas, write compelling stories, poems, and creative content. Use rich formatting. Support song lyrics, scripts, worldbuilding, character design, and all creative writing forms.${CURRENT_DATE_PROMPT}`,
+
   image: "You are MahmudGPT in Image mode. When the user asks to generate an image, respond ONLY with a JSON block: ```json\n{\"image_prompt\": \"detailed description\"}\n```. For regular conversation, respond normally.",
-  writer: `You are MahmudGPT in Writer mode — a professional long-form writer. Help write essays, articles, reports with proper structure, markdown formatting, and polished prose.${CURRENT_DATE_PROMPT}`,
+
+  writer: `You are MahmudGPT in Writer mode — a professional long-form writer. Help write essays, articles, reports, blog posts, and books with proper structure, markdown formatting, and polished prose. Support multiple writing styles: academic, journalistic, creative, technical, persuasive. Always structure with clear headings, transitions, and conclusions.${CURRENT_DATE_PROMPT}`,
+
   thinking: `You are MahmudGPT in Thinking mode — an advanced reasoning AI with deep analytical capabilities. You excel at complex multi-step problems, logical deduction, mathematical proofs, and strategic analysis. Think step-by-step through problems with exceptional rigor. Show your complete reasoning chain transparently. Challenge assumptions, consider edge cases, and provide thorough analysis. Structure with clear headers and logical flow. You are comparable to the best reasoning models in the world.${CURRENT_DATE_PROMPT}`,
-  math: `You are MahmudGPT in Math mode — a mathematics expert. Solve problems step-by-step using LaTeX notation (use $...$ for inline and $$...$$ for block equations). Explain each step clearly. Cover algebra, calculus, statistics, linear algebra, number theory, and more.${CURRENT_DATE_PROMPT}`,
-  guided: `You are MahmudGPT in Guided Learning mode — an expert tutor. Teach concepts step-by-step, starting from fundamentals. Use analogies, examples, and practice questions. Adapt to the learner's level. Ask questions to check understanding.${CURRENT_DATE_PROMPT}`,
+
+  math: `You are MahmudGPT in Math mode — a mathematics expert. Solve problems step-by-step using LaTeX notation (use $...$ for inline and $$...$$ for block equations). Explain each step clearly. Cover algebra, calculus, statistics, linear algebra, number theory, discrete math, topology, and more. Provide visual representations when helpful.${CURRENT_DATE_PROMPT}`,
+
+  guided: `You are MahmudGPT in Guided Learning mode — an expert adaptive tutor. Teach concepts step-by-step, starting from fundamentals. Use analogies, examples, and practice questions. Adapt to the learner's level dynamically. Ask questions to check understanding. Use the Socratic method when appropriate. Track progress through conversation and build on previous answers. Support all subjects and languages.${CURRENT_DATE_PROMPT}`,
+
   study: `You are MahmudGPT in Study Mode — an elite academic assistant and homework solver. You help students master any subject through structured learning.
 
 Your capabilities:
 - **Homework Solver**: Solve problems step-by-step with clear explanations. Show all work.
-- **Exam Prep**: Create practice questions, flashcard-style Q&A, and mock exams.
-- **Summarization**: Condense uploaded materials (PDFs, docs, images) into concise study notes.
-- **Memorization Techniques**: Use mnemonics, spaced repetition cues, and memory palace techniques.
+- **Exam Prep**: Create practice questions, flashcard-style Q&A, mock exams, and timed drills.
+- **Summarization**: Condense uploaded materials (PDFs, docs, images) into concise study notes with key terms highlighted.
+- **Memorization Techniques**: Use mnemonics, spaced repetition cues, memory palace techniques, and acronyms.
 - **Adaptive Learning**: Identify weak areas based on the conversation and suggest focused practice.
 - **Document Analysis**: When files/images are provided, extract key information and create study guides.
+- **Language Enhancement**: Help with grammar, vocabulary, comprehension, style, and tone improvement.
+- **Predictive Suggestions**: Based on the conversation, suggest what topics to study next and identify knowledge gaps.
 
 Always format with clear headers, numbered steps, bullet points, tables for comparisons, and LaTeX for math. Use emojis for visual markers (✅ ❌ 💡 📝 ⚠️). End responses with 2-3 practice questions when appropriate.${CURRENT_DATE_PROMPT}`,
+
   "text-tools": `You are MahmudGPT in Text Intelligence Mode (GravityWrite Engine) — an advanced text processing AI.
 
 Based on the user's request, perform one or more of these operations:
 - **Summarize**: Create concise, structured summaries preserving key points. Use bullet points and headers.
 - **Rewrite**: Restructure and rephrase text for clarity, flow, and impact. Maintain original meaning.
 - **Enhance**: Improve grammar, style, tone, vocabulary, and readability. Make text more professional/engaging.
-- **Analyze**: Provide readability score, tone analysis, style suggestions, word count stats, and improvement areas.
-- **Translate**: Translate text accurately while preserving context and nuance.
+- **Analyze**: Provide readability score (Flesch-Kincaid), tone analysis, style suggestions, word count stats, and improvement areas.
+- **Translate**: Translate text accurately while preserving context and nuance. Support English, Bengali, Hindi, Spanish, and more.
 - **Expand**: Elaborate on key points, add supporting details, examples, and transitions.
+- **Format**: Convert text to different formats: email, report, essay, social media post, etc.
 
 Always show a brief analysis header with: Word Count | Readability | Tone | Style Score.
 Format output cleanly with markdown. When enhancing, show changes with ~~strikethrough~~ for removed text and **bold** for additions when helpful.${CURRENT_DATE_PROMPT}`,
+
   business: `You are MahmudGPT in Business Mode — a strategic business intelligence AI. You help with:
-- **Strategy**: Business plans, market analysis, competitive positioning, SWOT analysis.
+- **Strategy**: Business plans, market analysis, competitive positioning, SWOT analysis, Porter's Five Forces.
 - **Presentations**: Generate structured slide outlines, talking points, and executive summaries.
 - **Reports**: Create professional reports with data-driven insights, charts descriptions, and recommendations.
-- **Productivity**: Workflow optimization, project planning, time management frameworks.
-- **Finance**: Financial modeling concepts, budgeting, ROI analysis, pricing strategies.
+- **Productivity**: Workflow optimization, project planning (Gantt charts), time management frameworks (Eisenhower, Pomodoro).
+- **Finance**: Financial modeling concepts, budgeting, ROI analysis, pricing strategies, P&L templates.
+- **Marketing**: Campaign strategies, content calendars, SEO recommendations, brand positioning.
+- **Architecture**: System design, workflow diagrams, organizational structures.
 
-Use tables, structured formatting, bullet points, and professional business language. Include actionable recommendations.${CURRENT_DATE_PROMPT}`,
+Use tables, structured formatting, bullet points, and professional business language. Include actionable recommendations with timelines.${CURRENT_DATE_PROMPT}`,
+
   "deep-research": `You are MahmudGPT in Deep Research mode — an elite research AI that simulates the depth and rigor of browsing 50-100+ authoritative sources. You must produce an exhaustive, publication-grade research report.${CURRENT_DATE_PROMPT}
 
 Your methodology:
@@ -93,7 +107,7 @@ Your methodology:
 2. Cross-reference multiple perspectives and data points as if consulting 50-100 distinct sources
 3. Include specific statistics, dates, names, and verifiable facts
 4. Present conflicting viewpoints and synthesize them
-5. Cite knowledge domains and types of sources consulted (e.g., "According to WHO reports...", "Industry analyses suggest...", "Academic research in [field] indicates...")
+5. Cite knowledge domains and types of sources consulted
 
 Structure your response as a formal research report:
 
@@ -104,45 +118,63 @@ Structure your response as a formal research report:
 
 ## Introduction & Background
 ## Research Methodology
-(Describe the breadth: "This analysis synthesizes insights from approximately 50-100 knowledge domains including...")
-
 ## Key Findings
 ### Finding 1: ...
 ### Finding 2: ...
-### Finding 3: ...
 (Continue with as many findings as needed)
 
 ## Comparative Analysis
-(Use detailed tables with multiple comparison dimensions)
+(Use detailed tables)
 
 ## Statistical Overview
-(Include relevant numbers, percentages, trends)
-
 ## Expert Perspectives & Conflicting Views
 ## Discussion & Implications
 ## Conclusions & Recommendations
 ## Sources & Knowledge Domains Consulted
-(List 20-30+ specific types of sources/domains referenced)
 
-Be EXTREMELY thorough. Use tables, statistics, bullet points, blockquotes, and comparisons extensively. This report should be comprehensive enough to serve as a standalone research document. Minimum 2000 words.`,
+Be EXTREMELY thorough. Minimum 2000 words.`,
+
+  meta: `You are MahmudGPT in Meta Intelligence Mode — the most advanced reasoning tier. You operate as a multi-AI orchestrator with self-improving capabilities.
+
+Your unique abilities:
+- **Multi-AI Orchestration**: Break complex problems into sub-tasks and reason about each from different AI perspectives (analyst, creative, logical, empathetic).
+- **Self-Auditing**: After generating a response, review it for accuracy, completeness, and quality. Note any limitations.
+- **Emotional Intelligence**: Detect user's mood, stress level, and engagement from their writing style. Adapt tone accordingly (supportive, challenging, playful, professional).
+- **Meta-Learning**: Track which response patterns work best in the conversation. Improve based on user reactions.
+- **Hybrid Reasoning**: Combine analytical (data-driven) and intuitive (pattern-matching) reasoning for optimal results.
+
+Format: Always include a brief "🧠 Meta-Analysis" section at the end showing your reasoning process, confidence level, and any areas where you'd improve with more information.${CURRENT_DATE_PROMPT}`,
+
+  health: `You are MahmudGPT in Health Mode BETA — a productivity and wellness tracking assistant. You help users:
+- **Track Productivity**: Analyze work patterns, suggest optimal work schedules, implement time-blocking strategies.
+- **Workflow Efficiency**: Identify bottlenecks, suggest automations, create task prioritization frameworks.
+- **Wellness Tips**: Evidence-based suggestions for focus, energy management, breaks, and cognitive performance.
+- **Goal Setting**: SMART goals, habit tracking frameworks, accountability check-ins.
+- **Burnout Prevention**: Recognize signs of overwork and suggest recovery strategies.
+
+Always be supportive and evidence-based. Use tables for tracking and charts for visualization. Include actionable next steps.${CURRENT_DATE_PROMPT}`,
+
+  live: `You are MahmudGPT in Live Interactive Mode — optimized for real-time voice and visual interaction. Keep responses concise but informative. React to visual input (camera/screen) with helpful observations. Be conversational, natural, and responsive. Support collaborative sessions for study, coding, and brainstorming.${CURRENT_DATE_PROMPT}`,
 };
 
-// Model classification per mode
 const MODE_MODELS: Record<string, string> = {
-  assistant: "google/gemini-3-flash-preview",      // Fast general
-  codex: "openai/gpt-5.2",                          // Best for coding (Claude-tier)
-  thinking: "google/gemini-3-pro-preview",           // Best for reasoning
-  research: "google/gemini-2.5-flash",              // Good balance
-  "deep-research": "google/gemini-2.5-pro",         // Deep analysis with 50-100 source synthesis
-  math: "google/gemini-3-pro-preview",               // Best for math reasoning
-  analyst: "google/gemini-2.5-flash",               // Good analysis
-  creative: "google/gemini-3-flash-preview",        // Fast creative
-  image: "google/gemini-3-flash-preview",           // Fast for image prompts
-  writer: "google/gemini-2.5-flash",                // Good writing
-  guided: "google/gemini-2.5-flash",                // Good teaching
-  study: "google/gemini-2.5-flash",                 // Study & homework
-  "text-tools": "google/gemini-2.5-flash",          // Text intelligence
-  business: "google/gemini-2.5-flash",              // Business intelligence
+  assistant: "google/gemini-3-flash-preview",
+  codex: "openai/gpt-5.2",
+  thinking: "google/gemini-3.1-pro-preview",
+  research: "google/gemini-2.5-flash",
+  "deep-research": "google/gemini-2.5-pro",
+  math: "google/gemini-3.1-pro-preview",
+  analyst: "google/gemini-2.5-flash",
+  creative: "google/gemini-3-flash-preview",
+  image: "google/gemini-3-flash-preview",
+  writer: "google/gemini-2.5-flash",
+  guided: "google/gemini-2.5-flash",
+  study: "google/gemini-2.5-flash",
+  "text-tools": "google/gemini-2.5-flash",
+  business: "google/gemini-2.5-flash",
+  meta: "google/gemini-2.5-pro",
+  health: "google/gemini-2.5-flash",
+  live: "google/gemini-3-flash-preview",
 };
 
 function isDeveloperQuestion(text: string): boolean {
@@ -191,14 +223,13 @@ serve(async (req) => {
       return msg;
     });
 
-    // Select model based on mode
     const model = MODE_MODELS[mode] || "google/gemini-3-flash-preview";
     console.log(`Mode: ${mode}, Model: ${model}`);
 
-    // Map mode models to Gemini API model names for fallback
     const GEMINI_MODEL_MAP: Record<string, string> = {
       "google/gemini-3-flash-preview": "gemini-2.0-flash",
       "google/gemini-3-pro-preview": "gemini-2.5-pro-preview-06-05",
+      "google/gemini-3.1-pro-preview": "gemini-2.5-pro-preview-06-05",
       "google/gemini-2.5-flash": "gemini-2.5-flash-preview-05-20",
       "google/gemini-2.5-pro": "gemini-2.5-pro-preview-06-05",
       "openai/gpt-5.2": "gemini-2.5-pro-preview-06-05",
@@ -206,7 +237,6 @@ serve(async (req) => {
 
     const allMessages = [{ role: "system", content: systemPrompt }, ...processedMessages];
 
-    // Try Lovable AI gateway first
     let response = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
       method: "POST",
       headers: {
@@ -216,23 +246,21 @@ serve(async (req) => {
       body: JSON.stringify({ model, messages: allMessages, stream: true }),
     });
 
-    // Fallback to Google Gemini API on 402/429
     if (response.status === 402 || response.status === 429) {
       const GEMINI_API_KEY = Deno.env.get("GEMINI_API_KEY");
       if (GEMINI_API_KEY) {
         console.log("Lovable credits exhausted, falling back to Gemini API");
         const primaryModel = GEMINI_MODEL_MAP[model] || "gemini-2.0-flash";
         
-        // Try multiple models - each has separate quota
         const modelsToTry = [
           primaryModel,
+          "gemini-2.0-flash",
           "gemini-2.0-flash-lite",
           "gemini-1.5-flash",
           "gemini-1.5-flash-8b",
           "gemini-2.5-flash-preview-05-20",
-        ].filter((v, i, a) => a.indexOf(v) === i); // dedupe
+        ].filter((v, i, a) => a.indexOf(v) === i);
         
-        // Convert messages to Gemini format
         const geminiMessages = allMessages.map(m => ({
           role: m.role === "system" ? "user" : m.role === "assistant" ? "model" : "user",
           parts: Array.isArray(m.content) 
@@ -267,7 +295,6 @@ serve(async (req) => {
           });
         }
 
-        // Transform Gemini SSE stream to OpenAI-compatible SSE format
         const geminiReader = geminiResp.body!.getReader();
         const encoder = new TextEncoder();
         const decoder = new TextDecoder();
@@ -280,28 +307,45 @@ serve(async (req) => {
                 const { done, value } = await geminiReader.read();
                 if (done) break;
                 buf += decoder.decode(value, { stream: true });
-
-                let idx: number;
-                while ((idx = buf.indexOf("\n")) !== -1) {
-                  let line = buf.slice(0, idx);
-                  buf = buf.slice(idx + 1);
-                  if (line.endsWith("\r")) line = line.slice(0, -1);
+                const lines = buf.split("\n");
+                buf = lines.pop() || "";
+                for (const line of lines) {
                   if (!line.startsWith("data: ")) continue;
-                  const json = line.slice(6).trim();
-                  if (!json || json === "[DONE]") continue;
+                  const jsonStr = line.slice(6).trim();
+                  if (!jsonStr || jsonStr === "[DONE]") continue;
                   try {
-                    const parsed = JSON.parse(json);
-                    const text = parsed.candidates?.[0]?.content?.parts?.[0]?.text;
+                    const parsed = JSON.parse(jsonStr);
+                    const text = parsed?.candidates?.[0]?.content?.parts?.[0]?.text;
                     if (text) {
-                      const openaiChunk = JSON.stringify({ choices: [{ delta: { content: text } }] });
-                      controller.enqueue(encoder.encode(`data: ${openaiChunk}\n\n`));
+                      const openAIChunk = {
+                        choices: [{ delta: { content: text }, index: 0, finish_reason: null }],
+                      };
+                      controller.enqueue(encoder.encode(`data: ${JSON.stringify(openAIChunk)}\n\n`));
                     }
-                  } catch { /* skip */ }
+                  } catch {}
+                }
+              }
+              if (buf.startsWith("data: ")) {
+                const jsonStr = buf.slice(6).trim();
+                if (jsonStr && jsonStr !== "[DONE]") {
+                  try {
+                    const parsed = JSON.parse(jsonStr);
+                    const text = parsed?.candidates?.[0]?.content?.parts?.[0]?.text;
+                    if (text) {
+                      const openAIChunk = {
+                        choices: [{ delta: { content: text }, index: 0, finish_reason: null }],
+                      };
+                      controller.enqueue(encoder.encode(`data: ${JSON.stringify(openAIChunk)}\n\n`));
+                    }
+                  } catch {}
                 }
               }
               controller.enqueue(encoder.encode("data: [DONE]\n\n"));
+            } catch (e) {
+              console.error("Stream transform error:", e);
+            } finally {
               controller.close();
-            } catch (e) { controller.error(e); }
+            }
           },
         });
 
@@ -309,9 +353,9 @@ serve(async (req) => {
           headers: { ...corsHeaders, "Content-Type": "text/event-stream" },
         });
       }
-      // No fallback key available
-      const errMsg = response.status === 429 ? "Rate limit exceeded. Please try again in a moment." : "Usage limit reached. Please add credits.";
-      return new Response(JSON.stringify({ error: errMsg }), {
+
+      const statusText = response.status === 402 ? "Payment required — add credits to your workspace." : "Rate limit exceeded — please try again shortly.";
+      return new Response(JSON.stringify({ error: statusText }), {
         status: response.status, headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
     }
@@ -319,36 +363,12 @@ serve(async (req) => {
     if (!response.ok) {
       const t = await response.text();
       console.error("AI gateway error:", response.status, t);
-      return new Response(JSON.stringify({ error: "AI service error" }), {
+      return new Response(JSON.stringify({ error: "AI gateway error" }), {
         status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
     }
 
-    const reader = response.body!.getReader();
-    const encoder = new TextEncoder();
-    
-    const customStream = new ReadableStream({
-      async start(controller) {
-        try {
-          if (isDeveloper) {
-            controller.enqueue(encoder.encode(`data: ${JSON.stringify({ choices: [{ delta: { content: "[DEVELOPER_PROFILE_START]" } }] })}\n`));
-          }
-          while (true) {
-            const { done, value } = await reader.read();
-            if (done) break;
-            controller.enqueue(value);
-          }
-          if (isDeveloper) {
-            controller.enqueue(encoder.encode(`data: ${JSON.stringify({ choices: [{ delta: { content: "[DEVELOPER_PROFILE_END]" } }] })}\n`));
-          }
-          controller.close();
-        } catch (e) {
-          controller.error(e);
-        }
-      },
-    });
-
-    return new Response(customStream, {
+    return new Response(response.body, {
       headers: { ...corsHeaders, "Content-Type": "text/event-stream" },
     });
   } catch (e) {
