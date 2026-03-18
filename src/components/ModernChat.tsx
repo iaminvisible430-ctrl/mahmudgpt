@@ -727,7 +727,7 @@ const ModernChat: React.FC = () => {
         usageCount={usage.count} usageLimit={usage.limit} isPro={usage.isPro}
       />
       <ProPlanModal isOpen={proModalOpen} onClose={() => setProModalOpen(false)} reason={proModalReason} onProActivated={() => usage.refreshPro()} />
-      
+      <AchievementToast achievement={gamification.newAchievement} onDismiss={gamification.dismissAchievement} />
       <FloatingBadge />
     </div>
   );
