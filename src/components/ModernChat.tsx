@@ -1,5 +1,5 @@
 import React, { useState, useRef, useEffect, useCallback } from "react";
-import { Send, Mic, MicOff, ArrowDown, Menu, Phone, Settings2, Sparkles, Crown, LogOut, FileSearch, Volume2, VolumeX, Video, Image as ImageIcon, Film, Plus } from "lucide-react";
+import { Send, Mic, MicOff, ArrowDown, Menu, Phone, Settings2, Sparkles, Crown, LogOut, FileSearch, Volume2, VolumeX, Video, Image as ImageIcon, Film, Plus, Music } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { streamChat, generateImage, generateMusic, fileToBase64, type ChatMessage as ChatMsg } from "@/services/chatService";
