@@ -186,6 +186,7 @@ const ModernChat: React.FC = () => {
 
     if (!usage.canSend) { setProModalReason("limit"); setProModalOpen(true); return; }
     usage.increment();
+    gamification.trackMessage(effectiveMode);
 
     // Handle @Image / @Video triggers
     let effectiveMode = activeMode;
