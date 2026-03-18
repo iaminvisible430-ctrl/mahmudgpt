@@ -2,7 +2,7 @@ import React, { useState, useRef, useEffect, useCallback } from "react";
 import { Send, Mic, MicOff, ArrowDown, Menu, Phone, Settings2, Sparkles, Crown, LogOut, FileSearch, Volume2, VolumeX, Video, Image as ImageIcon, Film, Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
-import { streamChat, generateImage, fileToBase64, type ChatMessage as ChatMsg } from "@/services/chatService";
+import { streamChat, generateImage, generateMusic, fileToBase64, type ChatMessage as ChatMsg } from "@/services/chatService";
 import { speak, stopSpeaking } from "@/services/ttsService";
 import { audioController } from "@/services/audioController";
 import { convertTextToSpeech } from "@/services/elevenlabsService";
