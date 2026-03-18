@@ -607,10 +607,14 @@ const ModernChat: React.FC = () => {
                 "flex items-center gap-2 px-3 py-1.5 mb-2 rounded-xl text-[10px] font-medium border animate-fade-in",
                 triggerMode === "image"
                   ? "bg-primary/5 border-primary/20 text-primary"
+                  : triggerMode === "music"
+                  ? "bg-primary/5 border-primary/20 text-primary"
                   : "bg-accent/30 border-accent/50 text-muted-foreground"
               )}>
                 {triggerMode === "image" ? (
                   <><ImageIcon className="h-3 w-3" /> Image Generation Mode</>
+                ) : triggerMode === "music" ? (
+                  <><Music className="h-3 w-3" /> Music Generation Mode</>
                 ) : (
                   <><Film className="h-3 w-3" /> Video Generation Mode (Coming Soon)</>
                 )}
