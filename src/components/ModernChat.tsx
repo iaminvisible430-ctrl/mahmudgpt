@@ -20,12 +20,15 @@ import RGBBackground from "./RGBBackground";
 import FloatingBadge from "./FloatingBadge";
 import ProPlanModal from "./ProPlanModal";
 import { useUsageLimit } from "@/hooks/useUsageLimit";
+import { useGamification } from "@/hooks/useGamification";
 import { useChatPersistence, type ChatMessage } from "@/hooks/useChatPersistence";
 import { useToast } from "@/hooks/use-toast";
 import { supabase } from "@/integrations/supabase/client";
 import { useNavigate } from "react-router-dom";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { Skeleton } from "@/components/ui/skeleton";
+import AchievementToast from "./chat/AchievementToast";
+import GamificationPanel from "./chat/GamificationPanel";
 
 const MODE_COLORS: Record<string, string> = {
   assistant: "blue", codex: "purple", thinking: "purple", research: "cyan",
