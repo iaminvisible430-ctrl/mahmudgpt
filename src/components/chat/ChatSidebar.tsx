@@ -8,6 +8,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import type { AiMode } from "./ModeSelector";
+import GamificationPanel from "./GamificationPanel";
 
 export interface Conversation {
   id: string;
