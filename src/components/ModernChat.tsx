@@ -186,7 +186,6 @@ const ModernChat: React.FC = () => {
 
     if (!usage.canSend) { setProModalReason("limit"); setProModalOpen(true); return; }
     usage.increment();
-    gamification.trackMessage(effectiveMode);
 
     // Handle @Image / @Video triggers
     let effectiveMode = activeMode;
@@ -197,6 +196,38 @@ const ModernChat: React.FC = () => {
       text = text.replace(/^@[Vv]ideo\s+/, "");
       toast({ title: "Video Generation", description: "Video generation is coming soon! Try @Image instead.", variant: "default" });
       setInput("");
+      return;
+    }
+
+    gamification.trackMessage(effectiveMode);
+
+    // Detect @Music trigger
+    const musicMatch = text.match(/^@[Mm]usic\s+(.+)/);
+    if (musicMatch) {
+      const musicPrompt = musicMatch[1];
+      const userMsg: ChatMessage = { id: crypto.randomUUID(), role: "user", content: input.trim() };
+      let convId = chat.activeConvId;
+      if (!convId) convId = await chat.createConversation(musicPrompt.slice(0, 40), "creative");
+      chat.setMessages(prev => [...prev, userMsg]);
+      setInput("");
+      setIsLoading(true);
+      if (convId) chat.addMessage(convId, { role: "user", content: userMsg.content });
+      try {
+        const audioBlob = await generateMusic(musicPrompt);
+        const audioUrl = URL.createObjectURL(audioBlob);
+        const assistantMsg: ChatMessage = {
+          id: crypto.randomUUID(), role: "assistant",
+          content: `🎵 **Music Generated!**\n\nPrompt: "${musicPrompt}"\n\n<audio controls src="${audioUrl}"></audio>\n\nYour music is ready to play above.`,
+        };
+        chat.setMessages(prev => [...prev, assistantMsg]);
+        if (convId) chat.addMessage(convId, { role: "assistant", content: assistantMsg.content });
+        // Auto-play
+        const audio = new Audio(audioUrl);
+        audio.play().catch(() => {});
+      } catch (e: any) {
+        toast({ title: "Music Error", description: e.message, variant: "destructive" });
+      }
+      setIsLoading(false);
       return;
     }
 
