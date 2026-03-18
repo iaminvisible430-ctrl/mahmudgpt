@@ -107,6 +107,7 @@ const ModernChat: React.FC = () => {
   const modePanelRef = useRef<HTMLDivElement>(null);
   const { toast } = useToast();
   const usage = useUsageLimit();
+  const gamification = useGamification();
   const navigate = useNavigate();
   const isMobile = useIsMobile();
   const chat = useChatPersistence();
