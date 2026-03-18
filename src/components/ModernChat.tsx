@@ -416,6 +416,14 @@ const ModernChat: React.FC = () => {
         onUpgrade={() => { setProModalReason("locked"); setProModalOpen(true); }}
         activeMode={activeMode} onModeChange={setActiveMode}
         isPro={usage.isPro} onLockedMode={handleLockedMode}
+        gamification={{
+          streak: gamification.streak,
+          xp: gamification.xp,
+          level: gamification.level,
+          totalMessages: gamification.totalMessages,
+          achievements: gamification.achievements,
+          allAchievements: gamification.allAchievements,
+        }}
       />
 
       <div className={cn("flex-1 flex flex-col min-w-0 relative z-10", showCanvas && "hidden md:flex")}>
