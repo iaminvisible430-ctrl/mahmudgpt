@@ -89,11 +89,19 @@ interface Props {
   onModeChange: (mode: AiMode) => void;
   isPro?: boolean;
   onLockedMode?: () => void;
+  gamification?: {
+    streak: number;
+    xp: number;
+    level: number;
+    totalMessages: number;
+    achievements: { id: string; title: string; description: string; icon: string; unlockedAt?: string }[];
+    allAchievements: { id: string; title: string; description: string; icon: string }[];
+  };
 }
 
 const ChatSidebar: React.FC<Props> = ({
   conversations, activeId, onSelect, onNew, onDelete,
-  isOpen, onClose, onUpgrade, activeMode, onModeChange, isPro, onLockedMode
+  isOpen, onClose, onUpgrade, activeMode, onModeChange, isPro, onLockedMode, gamification
 }) => {
   const [expandedCategories, setExpandedCategories] = useState<string[]>(["Chat"]);
   const [showHistory, setShowHistory] = useState(true);
