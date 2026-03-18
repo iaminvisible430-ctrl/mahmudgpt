@@ -239,6 +239,20 @@ const ChatSidebar: React.FC<Props> = ({
           )}
         </div>
 
+        {/* Gamification */}
+        {gamification && (
+          <div className="border-t border-border/10">
+            <GamificationPanel
+              streak={gamification.streak}
+              xp={gamification.xp}
+              level={gamification.level}
+              totalMessages={gamification.totalMessages}
+              achievements={gamification.achievements}
+              allAchievements={gamification.allAchievements}
+            />
+          </div>
+        )}
+
         <div className="p-3 border-t border-border/10 space-y-2">
           {onUpgrade && !isPro && (
             <button
@@ -251,7 +265,7 @@ const ChatSidebar: React.FC<Props> = ({
           )}
           <div className="flex items-center justify-center gap-1.5">
             <Sparkles className="h-2.5 w-2.5 text-primary/30" />
-            <p className="text-[8px] text-muted-foreground/30">MahmudGPT v4.0</p>
+            <p className="text-[8px] text-muted-foreground/30">MahmudGPT v5.0</p>
           </div>
         </div>
       </aside>
