@@ -86,8 +86,8 @@ const ModernChat: React.FC = () => {
     try { return { ...DEFAULT_SETTINGS, ...JSON.parse(localStorage.getItem("mahmudgpt-settings") || "{}") }; } catch { return DEFAULT_SETTINGS; }
   });
 
-  // @Image / @Video trigger detection
-  const [triggerMode, setTriggerMode] = useState<"image" | "video" | null>(null);
+  // @Image / @Video / @Music trigger detection
+  const [triggerMode, setTriggerMode] = useState<"image" | "video" | "music" | null>(null);
 
   useEffect(() => {
     const trimmed = input.trimStart();
@@ -95,6 +95,8 @@ const ModernChat: React.FC = () => {
       setTriggerMode("image");
     } else if (trimmed.startsWith("@Video ") || trimmed.startsWith("@video ")) {
       setTriggerMode("video");
+    } else if (trimmed.startsWith("@Music ") || trimmed.startsWith("@music ")) {
+      setTriggerMode("music");
     } else {
       setTriggerMode(null);
     }
