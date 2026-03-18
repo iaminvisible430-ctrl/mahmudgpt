@@ -8,6 +8,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import type { AiMode } from "./ModeSelector";
+import GamificationPanel from "./GamificationPanel";
 
 export interface Conversation {
   id: string;
@@ -89,11 +90,19 @@ interface Props {
   onModeChange: (mode: AiMode) => void;
   isPro?: boolean;
   onLockedMode?: () => void;
+  gamification?: {
+    streak: number;
+    xp: number;
+    level: number;
+    totalMessages: number;
+    achievements: { id: string; title: string; description: string; icon: string; unlockedAt?: string }[];
+    allAchievements: { id: string; title: string; description: string; icon: string }[];
+  };
 }
 
 const ChatSidebar: React.FC<Props> = ({
   conversations, activeId, onSelect, onNew, onDelete,
-  isOpen, onClose, onUpgrade, activeMode, onModeChange, isPro, onLockedMode
+  isOpen, onClose, onUpgrade, activeMode, onModeChange, isPro, onLockedMode, gamification
 }) => {
   const [expandedCategories, setExpandedCategories] = useState<string[]>(["Chat"]);
   const [showHistory, setShowHistory] = useState(true);
@@ -231,6 +240,20 @@ const ChatSidebar: React.FC<Props> = ({
           )}
         </div>
 
+        {/* Gamification */}
+        {gamification && (
+          <div className="border-t border-border/10">
+            <GamificationPanel
+              streak={gamification.streak}
+              xp={gamification.xp}
+              level={gamification.level}
+              totalMessages={gamification.totalMessages}
+              achievements={gamification.achievements}
+              allAchievements={gamification.allAchievements}
+            />
+          </div>
+        )}
+
         <div className="p-3 border-t border-border/10 space-y-2">
           {onUpgrade && !isPro && (
             <button
@@ -243,7 +266,7 @@ const ChatSidebar: React.FC<Props> = ({
           )}
           <div className="flex items-center justify-center gap-1.5">
             <Sparkles className="h-2.5 w-2.5 text-primary/30" />
-            <p className="text-[8px] text-muted-foreground/30">MahmudGPT v4.0</p>
+            <p className="text-[8px] text-muted-foreground/30">MahmudGPT v5.0</p>
           </div>
         </div>
       </aside>

@@ -118,6 +118,24 @@ export async function generateImage(prompt: string): Promise<string> {
   return data.imageUrl;
 }
 
+export async function generateMusic(prompt: string, duration?: number, type: "music" | "sfx" = "music"): Promise<Blob> {
+  const resp = await fetch(`${SUPABASE_URL}/functions/v1/generate-music`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      Authorization: `Bearer ${SUPABASE_KEY}`,
+    },
+    body: JSON.stringify({ prompt, duration, type }),
+  });
+
+  if (!resp.ok) {
+    const err = await resp.json().catch(() => ({ error: "Music generation failed" }));
+    throw new Error(err.error || "Music generation failed");
+  }
+
+  return resp.blob();
+}
+
 export async function speakWithElevenLabs(text: string, voiceId: string): Promise<void> {
   const cleanedText = cleanTextForSpeech(text);
   if (!cleanedText.trim()) return;

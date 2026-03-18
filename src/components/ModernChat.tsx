@@ -1,8 +1,8 @@
 import React, { useState, useRef, useEffect, useCallback } from "react";
-import { Send, Mic, MicOff, ArrowDown, Menu, Phone, Settings2, Sparkles, Crown, LogOut, FileSearch, Volume2, VolumeX, Video, Image as ImageIcon, Film, Plus } from "lucide-react";
+import { Send, Mic, MicOff, ArrowDown, Menu, Phone, Settings2, Sparkles, Crown, LogOut, FileSearch, Volume2, VolumeX, Video, Image as ImageIcon, Film, Plus, Music } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
-import { streamChat, generateImage, fileToBase64, type ChatMessage as ChatMsg } from "@/services/chatService";
+import { streamChat, generateImage, generateMusic, fileToBase64, type ChatMessage as ChatMsg } from "@/services/chatService";
 import { speak, stopSpeaking } from "@/services/ttsService";
 import { audioController } from "@/services/audioController";
 import { convertTextToSpeech } from "@/services/elevenlabsService";
@@ -20,12 +20,15 @@ import RGBBackground from "./RGBBackground";
 import FloatingBadge from "./FloatingBadge";
 import ProPlanModal from "./ProPlanModal";
 import { useUsageLimit } from "@/hooks/useUsageLimit";
+import { useGamification } from "@/hooks/useGamification";
 import { useChatPersistence, type ChatMessage } from "@/hooks/useChatPersistence";
 import { useToast } from "@/hooks/use-toast";
 import { supabase } from "@/integrations/supabase/client";
 import { useNavigate } from "react-router-dom";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { Skeleton } from "@/components/ui/skeleton";
+import AchievementToast from "./chat/AchievementToast";
+import GamificationPanel from "./chat/GamificationPanel";
 
 const MODE_COLORS: Record<string, string> = {
   assistant: "blue", codex: "purple", thinking: "purple", research: "cyan",
@@ -83,8 +86,8 @@ const ModernChat: React.FC = () => {
     try { return { ...DEFAULT_SETTINGS, ...JSON.parse(localStorage.getItem("mahmudgpt-settings") || "{}") }; } catch { return DEFAULT_SETTINGS; }
   });
 
-  // @Image / @Video trigger detection
-  const [triggerMode, setTriggerMode] = useState<"image" | "video" | null>(null);
+  // @Image / @Video / @Music trigger detection
+  const [triggerMode, setTriggerMode] = useState<"image" | "video" | "music" | null>(null);
 
   useEffect(() => {
     const trimmed = input.trimStart();
@@ -92,6 +95,8 @@ const ModernChat: React.FC = () => {
       setTriggerMode("image");
     } else if (trimmed.startsWith("@Video ") || trimmed.startsWith("@video ")) {
       setTriggerMode("video");
+    } else if (trimmed.startsWith("@Music ") || trimmed.startsWith("@music ")) {
+      setTriggerMode("music");
     } else {
       setTriggerMode(null);
     }
@@ -104,6 +109,7 @@ const ModernChat: React.FC = () => {
   const modePanelRef = useRef<HTMLDivElement>(null);
   const { toast } = useToast();
   const usage = useUsageLimit();
+  const gamification = useGamification();
   const navigate = useNavigate();
   const isMobile = useIsMobile();
   const chat = useChatPersistence();
@@ -192,6 +198,38 @@ const ModernChat: React.FC = () => {
       text = text.replace(/^@[Vv]ideo\s+/, "");
       toast({ title: "Video Generation", description: "Video generation is coming soon! Try @Image instead.", variant: "default" });
       setInput("");
+      return;
+    }
+
+    gamification.trackMessage(effectiveMode);
+
+    // Detect @Music trigger
+    const musicMatch = text.match(/^@[Mm]usic\s+(.+)/);
+    if (musicMatch) {
+      const musicPrompt = musicMatch[1];
+      const userMsg: ChatMessage = { id: crypto.randomUUID(), role: "user", content: input.trim() };
+      let convId = chat.activeConvId;
+      if (!convId) convId = await chat.createConversation(musicPrompt.slice(0, 40), "creative");
+      chat.setMessages(prev => [...prev, userMsg]);
+      setInput("");
+      setIsLoading(true);
+      if (convId) chat.addMessage(convId, { role: "user", content: userMsg.content });
+      try {
+        const audioBlob = await generateMusic(musicPrompt);
+        const audioUrl = URL.createObjectURL(audioBlob);
+        const assistantMsg: ChatMessage = {
+          id: crypto.randomUUID(), role: "assistant",
+          content: `🎵 **Music Generated!**\n\nPrompt: "${musicPrompt}"\n\n<audio controls src="${audioUrl}"></audio>\n\nYour music is ready to play above.`,
+        };
+        chat.setMessages(prev => [...prev, assistantMsg]);
+        if (convId) chat.addMessage(convId, { role: "assistant", content: assistantMsg.content });
+        // Auto-play
+        const audio = new Audio(audioUrl);
+        audio.play().catch(() => {});
+      } catch (e: any) {
+        toast({ title: "Music Error", description: e.message, variant: "destructive" });
+      }
+      setIsLoading(false);
       return;
     }
 
@@ -378,6 +416,14 @@ const ModernChat: React.FC = () => {
         onUpgrade={() => { setProModalReason("locked"); setProModalOpen(true); }}
         activeMode={activeMode} onModeChange={setActiveMode}
         isPro={usage.isPro} onLockedMode={handleLockedMode}
+        gamification={{
+          streak: gamification.streak,
+          xp: gamification.xp,
+          level: gamification.level,
+          totalMessages: gamification.totalMessages,
+          achievements: gamification.achievements,
+          allAchievements: gamification.allAchievements,
+        }}
       />
 
       <div className={cn("flex-1 flex flex-col min-w-0 relative z-10", showCanvas && "hidden md:flex")}>
@@ -569,10 +615,14 @@ const ModernChat: React.FC = () => {
                 "flex items-center gap-2 px-3 py-1.5 mb-2 rounded-xl text-[10px] font-medium border animate-fade-in",
                 triggerMode === "image"
                   ? "bg-primary/5 border-primary/20 text-primary"
+                  : triggerMode === "music"
+                  ? "bg-primary/5 border-primary/20 text-primary"
                   : "bg-accent/30 border-accent/50 text-muted-foreground"
               )}>
                 {triggerMode === "image" ? (
                   <><ImageIcon className="h-3 w-3" /> Image Generation Mode</>
+                ) : triggerMode === "music" ? (
+                  <><Music className="h-3 w-3" /> Music Generation Mode</>
                 ) : (
                   <><Film className="h-3 w-3" /> Video Generation Mode (Coming Soon)</>
                 )}
@@ -635,7 +685,7 @@ const ModernChat: React.FC = () => {
                 value={input}
                 onChange={e => setInput(e.target.value)}
                 onKeyDown={handleKeyDown}
-                placeholder={triggerMode === "image" ? "Describe your image..." : "Message MahmudGPT… (try @Image or @Video)"}
+                placeholder={triggerMode === "image" ? "Describe your image..." : triggerMode === "music" ? "Describe your music..." : "Message MahmudGPT… (try @Image, @Music, or @Video)"}
                 rows={1}
                 className="flex-1 bg-transparent border-none outline-none resize-none text-sm py-1.5 placeholder:text-muted-foreground/25 max-h-[160px]"
               />
@@ -685,7 +735,7 @@ const ModernChat: React.FC = () => {
         usageCount={usage.count} usageLimit={usage.limit} isPro={usage.isPro}
       />
       <ProPlanModal isOpen={proModalOpen} onClose={() => setProModalOpen(false)} reason={proModalReason} onProActivated={() => usage.refreshPro()} />
-      
+      <AchievementToast achievement={gamification.newAchievement} onDismiss={gamification.dismissAchievement} />
       <FloatingBadge />
     </div>
   );
