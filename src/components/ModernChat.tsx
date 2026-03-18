@@ -677,7 +677,7 @@ const ModernChat: React.FC = () => {
                 value={input}
                 onChange={e => setInput(e.target.value)}
                 onKeyDown={handleKeyDown}
-                placeholder={triggerMode === "image" ? "Describe your image..." : "Message MahmudGPT… (try @Image or @Video)"}
+                placeholder={triggerMode === "image" ? "Describe your image..." : triggerMode === "music" ? "Describe your music..." : "Message MahmudGPT… (try @Image, @Music, or @Video)"}
                 rows={1}
                 className="flex-1 bg-transparent border-none outline-none resize-none text-sm py-1.5 placeholder:text-muted-foreground/25 max-h-[160px]"
               />
