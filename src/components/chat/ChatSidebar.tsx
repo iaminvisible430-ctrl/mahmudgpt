@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import type { AiMode } from "./ModeSelector";
 import GamificationPanel from "./GamificationPanel";
+import MemoryPanel from "./MemoryPanel";
 
 export interface Conversation {
   id: string;
@@ -193,8 +194,11 @@ const ChatSidebar: React.FC<Props> = ({
             );
           })}
 
+          {/* AI Memory Panel */}
+          <MemoryPanel />
+
           {/* History */}
-          <div className="px-2 mt-4">
+          <div className="px-2 mt-2">
             <button
               onClick={() => setShowHistory(!showHistory)}
               className="w-full flex items-center gap-2 px-2 py-1.5 text-[9px] font-semibold uppercase tracking-wider text-muted-foreground/40"
@@ -266,7 +270,7 @@ const ChatSidebar: React.FC<Props> = ({
           )}
           <div className="flex items-center justify-center gap-1.5">
             <Sparkles className="h-2.5 w-2.5 text-primary/30" />
-            <p className="text-[8px] text-muted-foreground/30">MahmudGPT v5.0</p>
+            <p className="text-[8px] text-muted-foreground/30">MahmudGPT v6.0</p>
           </div>
         </div>
       </aside>
