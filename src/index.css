@@ -61,8 +61,10 @@ html, body {
   }
 
   .dark {
-    --background: 240 15% 4%;
-    --foreground: 220 15% 92%;
+    /* AirNexus Dark — Deep Navy / Accent Navy */
+    --background: 222 47% 11%;
+    --surface: 217 33% 17%;
+    --foreground: 210 40% 98%;
     --card: 240 15% 7%;
     --card-foreground: 220 15% 92%;
     --popover: 240 15% 7%;
