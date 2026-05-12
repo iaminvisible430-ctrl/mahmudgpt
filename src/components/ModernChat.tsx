@@ -162,6 +162,25 @@ const ModernChat: React.FC = () => {
 
   useEffect(() => { scrollToBottom(); }, [chat.messages, scrollToBottom]);
 
+  // Artifact dispatcher — extract renderable artifacts from all assistant messages
+  const artifacts: Artifact[] = React.useMemo(() => {
+    const out: Artifact[] = [];
+    for (const m of chat.messages) {
+      if (m.role !== "assistant" || !m.content) continue;
+      out.push(...extractArtifacts(m.content));
+    }
+    return out.slice(-12); // keep most recent 12
+  }, [chat.messages]);
+
+  // Auto-open Stage when a new artifact appears (desktop only — non-disruptive on mobile)
+  const prevArtifactCount = useRef(0);
+  useEffect(() => {
+    if (artifacts.length > prevArtifactCount.current && !isMobile && !isLoading) {
+      setStageOpen(true);
+    }
+    prevArtifactCount.current = artifacts.length;
+  }, [artifacts.length, isMobile, isLoading]);
+
   useEffect(() => {
     if (textareaRef.current) {
       textareaRef.current.style.height = "auto";
