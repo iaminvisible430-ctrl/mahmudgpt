@@ -29,6 +29,9 @@ import { useIsMobile } from "@/hooks/use-mobile";
 import { Skeleton } from "@/components/ui/skeleton";
 import AchievementToast from "./chat/AchievementToast";
 import GamificationPanel from "./chat/GamificationPanel";
+import { extractArtifacts, type Artifact } from "@/lib/artifactDispatcher";
+import ArtifactStage from "./workspace/ArtifactStage";
+import NexusNavbar from "./workspace/NexusNavbar";
 
 const MODE_COLORS: Record<string, string> = {
   assistant: "blue", codex: "purple", thinking: "purple", research: "cyan",
@@ -82,6 +85,7 @@ const ModernChat: React.FC = () => {
   const [researchProgress, setResearchProgress] = useState(0);
   const [isResearching, setIsResearching] = useState(false);
   const [showModePanel, setShowModePanel] = useState(false);
+  const [stageOpen, setStageOpen] = useState(false);
   const [settings, setSettings] = useState<UserSettings>(() => {
     try { return { ...DEFAULT_SETTINGS, ...JSON.parse(localStorage.getItem("mahmudgpt-settings") || "{}") }; } catch { return DEFAULT_SETTINGS; }
   });
@@ -157,6 +161,25 @@ const ModernChat: React.FC = () => {
   }, []);
 
   useEffect(() => { scrollToBottom(); }, [chat.messages, scrollToBottom]);
+
+  // Artifact dispatcher — extract renderable artifacts from all assistant messages
+  const artifacts: Artifact[] = React.useMemo(() => {
+    const out: Artifact[] = [];
+    for (const m of chat.messages) {
+      if (m.role !== "assistant" || !m.content) continue;
+      out.push(...extractArtifacts(m.content));
+    }
+    return out.slice(-12); // keep most recent 12
+  }, [chat.messages]);
+
+  // Auto-open Stage when a new artifact appears (desktop only — non-disruptive on mobile)
+  const prevArtifactCount = useRef(0);
+  useEffect(() => {
+    if (artifacts.length > prevArtifactCount.current && !isMobile && !isLoading) {
+      setStageOpen(true);
+    }
+    prevArtifactCount.current = artifacts.length;
+  }, [artifacts.length, isMobile, isLoading]);
 
   useEffect(() => {
     if (textareaRef.current) {
@@ -427,6 +450,12 @@ const ModernChat: React.FC = () => {
       />
 
       <div className={cn("flex-1 flex flex-col min-w-0 relative z-10", showCanvas && "hidden md:flex")}>
+        <NexusNavbar
+          projectName={chat.conversations.find(c => c.id === chat.activeConvId)?.title || "New session"}
+          artifactCount={artifacts.length}
+          syncStatus={isLoading ? "syncing" : "synced"}
+          onOpenStage={() => setStageOpen(true)}
+        />
         {/* Header */}
         <header className="flex items-center gap-2 px-3 py-2.5 border-b border-border/5 bg-card/30 backdrop-blur-3xl sticky top-0 z-10">
           <Button variant="ghost" size="icon" className="h-8 w-8 hover:bg-accent/30 rounded-xl" onClick={() => setSidebarOpen(!sidebarOpen)}>
@@ -737,6 +766,18 @@ const ModernChat: React.FC = () => {
       <ProPlanModal isOpen={proModalOpen} onClose={() => setProModalOpen(false)} reason={proModalReason} onProActivated={() => usage.refreshPro()} />
       <AchievementToast achievement={gamification.newAchievement} onDismiss={gamification.dismissAchievement} />
       <FloatingBadge />
+      <ArtifactStage artifacts={artifacts} isOpen={stageOpen} onClose={() => setStageOpen(false)} />
+
+      {/* Mobile floating workspace button */}
+      {isMobile && artifacts.length > 0 && !stageOpen && (
+        <button
+          onClick={() => setStageOpen(true)}
+          className="fixed bottom-24 right-3 z-30 h-11 px-3 rounded-full bg-gradient-brand text-white text-xs font-semibold shadow-xl flex items-center gap-1.5"
+        >
+          <Sparkles className="h-3.5 w-3.5" />
+          Workspace · {artifacts.length}
+        </button>
+      )}
     </div>
   );
 };
