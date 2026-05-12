@@ -270,7 +270,7 @@ const ChatSidebar: React.FC<Props> = ({
           )}
           <div className="flex items-center justify-center gap-1.5">
             <Sparkles className="h-2.5 w-2.5 text-primary/30" />
-            <p className="text-[8px] text-muted-foreground/30">MahmudGPT v6.0</p>
+            <p className="text-[8px] text-muted-foreground/30">AirNexus v6.0</p>
           </div>
         </div>
       </aside>

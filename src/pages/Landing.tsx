@@ -138,7 +138,7 @@ const Landing: React.FC = () => {
           <div className="h-7 w-7 sm:h-9 sm:w-9 rounded-lg sm:rounded-xl bg-gradient-to-br from-primary to-primary/60 flex items-center justify-center liquid-glass">
             <Sparkles className="h-3.5 w-3.5 sm:h-4 sm:w-4 text-primary-foreground" />
           </div>
-          <h1 className="text-xs sm:text-base font-bold font-['Space_Grotesk'] gradient-text">MahmudGPT</h1>
+          <h1 className="text-xs sm:text-base font-bold font-['Space_Grotesk'] gradient-text">AirNexus</h1>
         </div>
         <div className="flex items-center gap-1.5">
           <button onClick={() => navigate("/auth")} className="px-2.5 sm:px-4 py-1 sm:py-1.5 rounded-lg text-[9px] sm:text-xs font-medium border border-border/30 hover:border-primary/50 bg-card/30 backdrop-blur-sm hover:bg-card/50 transition-all text-foreground">
@@ -167,7 +167,7 @@ const Landing: React.FC = () => {
           transition={{ delay: 0.3, duration: 0.6, type: "spring" }}
           className="text-3xl sm:text-4xl md:text-6xl lg:text-7xl font-bold font-['Space_Grotesk'] mb-2 sm:mb-3 leading-tight"
         >
-          <span className="gradient-text">MahmudGPT</span>
+          <span className="gradient-text">AirNexus</span>
         </motion.h2>
 
         <motion.p
@@ -305,9 +305,9 @@ const Landing: React.FC = () => {
       <footer className="relative z-10 border-t border-border/10 glass-panel-strong px-4 sm:px-6 py-4 sm:py-6 text-center">
         <div className="flex items-center justify-center gap-2 mb-1.5">
           <Sparkles className="h-3.5 w-3.5 sm:h-4 sm:w-4 text-primary" />
-          <span className="text-xs sm:text-sm font-bold font-['Space_Grotesk'] gradient-text">MahmudGPT</span>
+          <span className="text-xs sm:text-sm font-bold font-['Space_Grotesk'] gradient-text">AirNexus</span>
         </div>
-        <p className="text-[9px] sm:text-[10px] text-muted-foreground">© 2025 MahmudGPT. Built by Mahmud. All rights reserved.</p>
+        <p className="text-[9px] sm:text-[10px] text-muted-foreground">© 2025 AirNexus. Built by Mahmud. All rights reserved.</p>
       </footer>
     </div>
   );
