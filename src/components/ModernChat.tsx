@@ -85,6 +85,7 @@ const ModernChat: React.FC = () => {
   const [researchProgress, setResearchProgress] = useState(0);
   const [isResearching, setIsResearching] = useState(false);
   const [showModePanel, setShowModePanel] = useState(false);
+  const [stageOpen, setStageOpen] = useState(false);
   const [settings, setSettings] = useState<UserSettings>(() => {
     try { return { ...DEFAULT_SETTINGS, ...JSON.parse(localStorage.getItem("mahmudgpt-settings") || "{}") }; } catch { return DEFAULT_SETTINGS; }
   });
