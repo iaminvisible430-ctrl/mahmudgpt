@@ -10,7 +10,7 @@ export type TranslationKey = keyof Translations;
 
 const translations: Record<TranslationKey, Record<string, string>> = {
   en: {
-    welcome: "Welcome to MahmudGPT!",
+    welcome: "Welcome to AirNexus!",
     welcome_description: "I'm here to assist you. Type your message or use voice input to start a conversation.",
     type_message: "Type your message...",
     listening: "Listening...",
@@ -34,7 +34,7 @@ const translations: Record<TranslationKey, Record<string, string>> = {
     powered_by: "Powered by Gemini",
   },
   es: {
-    welcome: "¡Bienvenido a MahmudGPT!",
+    welcome: "¡Bienvenido a AirNexus!",
     welcome_description: "Estoy aquí para ayudarte. Escribe tu mensaje o usa la entrada de voz para iniciar una conversación.",
     type_message: "Escribe tu mensaje...",
     listening: "Escuchando...",

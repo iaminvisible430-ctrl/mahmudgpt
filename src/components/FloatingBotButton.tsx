@@ -514,7 +514,7 @@ const FloatingBotButton: React.FC = () => {
                 <div className="h-8 w-8 bg-gradient-to-br from-primary to-blue-400 rounded-full flex items-center justify-center">
                   <Bot className="h-5 w-5 text-white" />
                 </div>
-                MahmudGPT
+                AirNexus
               </div>
               <Button 
                 variant="outline" 

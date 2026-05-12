@@ -55,7 +55,7 @@ serve(async (req) => {
     });
 
     // Synthesize results
-    const synthesisPrompt = `You are MahmudGPT's Meta Intelligence Orchestrator. Multiple AI agents have analyzed a query. Synthesize their findings into a comprehensive, well-structured response.
+    const synthesisPrompt = `You are AirNexus's Meta Intelligence Orchestrator. Multiple AI agents have analyzed a query. Synthesize their findings into a comprehensive, well-structured response.
 
 User query: "${prompt}"
 

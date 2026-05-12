@@ -98,7 +98,7 @@ const ProPlanModal: React.FC<Props> = ({ isOpen, onClose, reason = "limit", onPr
               ) : (
                 <>
                   <h2 className="text-xl font-bold font-['Space_Grotesk'] mb-1 gradient-text">Unlock Pro Features</h2>
-                  <p className="text-xs text-muted-foreground mb-5">This feature requires a Pro plan. Unlock the full power of MahmudGPT.</p>
+                  <p className="text-xs text-muted-foreground mb-5">This feature requires a Pro plan. Unlock the full power of AirNexus.</p>
                 </>
               )}
 
@@ -148,7 +148,7 @@ const ProPlanModal: React.FC<Props> = ({ isOpen, onClose, reason = "limit", onPr
                 <div className="flex flex-col gap-2 mb-4">
                   {/* Upgrade Button */}
                   <a
-                    href="https://wa.me/8801782242874?text=I%20want%20to%20upgrade%20to%20MahmudGPT%20Pro"
+                    href="https://wa.me/8801782242874?text=I%20want%20to%20upgrade%20to%20AirNexus%20Pro"
                     target="_blank" rel="noopener noreferrer"
                     className="inline-flex items-center justify-center gap-2 px-8 py-3 rounded-2xl text-sm font-bold shiny-button text-primary-foreground animate-upgrade-glow"
                   >

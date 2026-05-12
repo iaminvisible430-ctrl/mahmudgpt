@@ -296,7 +296,7 @@ const LiveMode: React.FC<Props> = ({ isOpen, onClose, voiceId }) => {
               ) : (
                 liveMessages.map(msg => (
                   <div key={msg.id} className={cn("max-w-[90%] animate-fade-in", msg.role === "user" ? "ml-auto" : "mr-auto")}>
-                    <p className="text-[9px] text-muted-foreground/40 mb-1">{msg.role === "user" ? "You" : "MahmudGPT"}</p>
+                    <p className="text-[9px] text-muted-foreground/40 mb-1">{msg.role === "user" ? "You" : "AirNexus"}</p>
                     {msg.role === "user" ? (
                       <div className="glass-panel rounded-2xl rounded-tr-md px-3 py-2 text-sm">{msg.content}</div>
                     ) : (

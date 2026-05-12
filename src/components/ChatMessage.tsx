@@ -115,7 +115,7 @@ const ChatMessage: React.FC<ChatMessageProps> = ({ message, onEdit }) => {
       </Avatar>
       <div className="flex flex-col max-w-[80%]">
         <span className="text-sm font-semibold mb-1">
-          {isUser ? "You" : "MahmudGPT"}
+          {isUser ? "You" : "AirNexus"}
         </span>
         {isEditing ? (
           <div className="flex flex-col gap-2">

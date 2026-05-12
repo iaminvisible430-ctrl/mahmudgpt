@@ -439,7 +439,7 @@ const ModernChat: React.FC = () => {
             </div>
             {!isMobile && (
               <div>
-                <h1 className="text-sm font-bold font-['Space_Grotesk'] gradient-text leading-none">MahmudGPT</h1>
+                <h1 className="text-sm font-bold font-['Space_Grotesk'] gradient-text leading-none">AirNexus</h1>
                 <p className="text-[8px] text-muted-foreground/40 leading-none mt-0.5">World's Best AI</p>
               </div>
             )}
@@ -533,7 +533,7 @@ const ModernChat: React.FC = () => {
               </div>
 
               <div>
-                <h2 className="text-3xl sm:text-4xl font-bold mb-2 font-['Space_Grotesk'] gradient-text">MahmudGPT</h2>
+                <h2 className="text-3xl sm:text-4xl font-bold mb-2 font-['Space_Grotesk'] gradient-text">AirNexus</h2>
                 <p className="text-xs sm:text-sm text-muted-foreground/40">What can I help you with today?</p>
               </div>
 
@@ -685,7 +685,7 @@ const ModernChat: React.FC = () => {
                 value={input}
                 onChange={e => setInput(e.target.value)}
                 onKeyDown={handleKeyDown}
-                placeholder={triggerMode === "image" ? "Describe your image..." : triggerMode === "music" ? "Describe your music..." : "Message MahmudGPT… (try @Image, @Music, or @Video)"}
+                placeholder={triggerMode === "image" ? "Describe your image..." : triggerMode === "music" ? "Describe your music..." : "Message AirNexus… (try @Image, @Music, or @Video)"}
                 rows={1}
                 className="flex-1 bg-transparent border-none outline-none resize-none text-sm py-1.5 placeholder:text-muted-foreground/25 max-h-[160px]"
               />
@@ -712,7 +712,7 @@ const ModernChat: React.FC = () => {
               </div>
             </div>
             <p className="text-center text-[8px] text-muted-foreground/15 mt-2">
-              MahmudGPT — World's Best AI
+              AirNexus — World's Best AI
             </p>
           </div>
         </div>

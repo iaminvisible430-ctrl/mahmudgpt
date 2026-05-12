@@ -38,7 +38,7 @@ const WritingCanvas: React.FC<Props> = ({ initialContent = "", onClose }) => {
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>MahmudGPT Document</title>
+  <title>AirNexus Document</title>
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
   <style>
     * { margin: 0; padding: 0; box-sizing: border-box; }

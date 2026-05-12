@@ -111,7 +111,7 @@ const Auth: React.FC = () => {
             <div className="h-12 w-12 sm:h-16 sm:w-16 rounded-xl sm:rounded-2xl bg-gradient-to-br from-primary to-primary/50 flex items-center justify-center animate-hero-glow rgb-border mb-3 sm:mb-4">
               <Sparkles className="h-6 w-6 sm:h-8 sm:w-8 text-primary-foreground" />
             </div>
-            <h1 className="text-xl sm:text-2xl font-bold font-['Space_Grotesk'] gradient-text">MahmudGPT</h1>
+            <h1 className="text-xl sm:text-2xl font-bold font-['Space_Grotesk'] gradient-text">AirNexus</h1>
             <p className="text-[10px] sm:text-[11px] text-muted-foreground mt-1">
               {tab === "signin" ? "Welcome back! Sign in to continue" : "Create your free account"}
             </p>

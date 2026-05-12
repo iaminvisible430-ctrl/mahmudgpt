@@ -229,11 +229,11 @@ export const generateResponse = async (prompt: string, language: Language, files
     if (isNameRelatedQuestion(processedPrompt) && (!files || files.length === 0)) {
       if (language.code === 'en' || language.code === 'bn') {
         return language.code === 'en' 
-          ? "Hello, I am MahmudGPT, your helpful AI assistant powered by Google Gemini. How can I assist you today?"
+          ? "Hello, I am AirNexus, your helpful AI assistant powered by Google Gemini. How can I assist you today?"
           : "হ্যালো, আমি মাহমুদজিপিটি, Google Gemini দ্বারা চালিত আপনার সহায়ক AI সহকারী। আমি আজ আপনাকে কীভাবে সাহায্য করতে পারি?";
       } else {
         // Let's use Gemini for translating the introduction
-        const introPrompt = `Translate the following to ${language.name}: "Hello, I am MahmudGPT, your helpful AI assistant powered by Google Gemini. How can I assist you today?"`;
+        const introPrompt = `Translate the following to ${language.name}: "Hello, I am AirNexus, your helpful AI assistant powered by Google Gemini. How can I assist you today?"`;
         const response = await fetchFromGemini(introPrompt);
         return response;
       }

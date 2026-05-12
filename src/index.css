@@ -5,6 +5,12 @@
 
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Space+Grotesk:wght@400;500;600;700&family=Anek+Bangla:wght@400;500;600;700&display=swap');
 
+/* AirNexus typography — Segoe UI first, fallbacks for cross-platform */
+html, body {
+  font-family: "Segoe UI", "Segoe UI Variable", -apple-system, BlinkMacSystemFont, system-ui, "Helvetica Neue", Arial, sans-serif;
+  font-feature-settings: "ss01", "cv11";
+}
+
 /* SolaimanLipi-style Bengali font */
 .font-bengali {
   font-family: 'Anek Bangla', 'SolaimanLipi', sans-serif;
@@ -13,8 +19,14 @@
 
 @layer base {
   :root {
+    /* AirNexus Light — Stark White / Surface */
     --background: 0 0% 100%;
-    --foreground: 220 15% 15%;
+    --surface: 210 40% 98%;
+    --foreground: 222 47% 11%;
+    --gradient-brand: linear-gradient(135deg, #3B82F6 0%, #D946EF 50%, #8B5CF6 100%);
+    --brand-blue: 217 91% 60%;
+    --brand-pink: 292 84% 61%;
+    --brand-violet: 258 90% 66%;
     --card: 0 0% 100%;
     --card-foreground: 220 15% 15%;
     --popover: 0 0% 100%;
@@ -49,8 +61,10 @@
   }
 
   .dark {
-    --background: 240 15% 4%;
-    --foreground: 220 15% 92%;
+    /* AirNexus Dark — Deep Navy / Accent Navy */
+    --background: 222 47% 11%;
+    --surface: 217 33% 17%;
+    --foreground: 210 40% 98%;
     --card: 240 15% 7%;
     --card-foreground: 220 15% 92%;
     --popover: 240 15% 7%;
