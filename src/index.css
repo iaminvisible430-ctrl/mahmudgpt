@@ -156,10 +156,34 @@ html, body {
   * { @apply border-border; }
   body {
     @apply bg-background text-foreground;
-    font-family: 'Inter', system-ui, -apple-system, sans-serif;
+    font-family: "Segoe UI", "Segoe UI Variable", -apple-system, BlinkMacSystemFont, system-ui, "Helvetica Neue", Arial, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
   }
-  code, pre { font-family: 'JetBrains Mono', monospace; }
-  h1, h2, h3 { font-family: 'Space Grotesk', sans-serif; }
+  code, pre { font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace; }
+  h1, h2, h3, h4 {
+    font-family: "Segoe UI", "Segoe UI Variable Display", system-ui, sans-serif;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+  }
+}
+
+/* ===== AirNexus brand utilities ===== */
+.bg-gradient-brand {
+  background: linear-gradient(135deg, #3B82F6 0%, #D946EF 50%, #8B5CF6 100%);
+}
+.text-gradient-brand {
+  background: linear-gradient(135deg, #3B82F6 0%, #D946EF 50%, #8B5CF6 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  -webkit-text-fill-color: transparent;
+}
+.border-gradient-brand {
+  border-image: linear-gradient(135deg, #3B82F6, #D946EF, #8B5CF6) 1;
+}
+.ring-brand {
+  box-shadow: 0 0 0 1px rgba(59,130,246,.4), 0 8px 24px -8px rgba(217,70,239,.35);
 }
 
 /* ===== Liquid Glass Morphism ===== */
