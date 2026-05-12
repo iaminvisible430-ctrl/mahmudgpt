@@ -29,6 +29,9 @@ import { useIsMobile } from "@/hooks/use-mobile";
 import { Skeleton } from "@/components/ui/skeleton";
 import AchievementToast from "./chat/AchievementToast";
 import GamificationPanel from "./chat/GamificationPanel";
+import { extractArtifacts, type Artifact } from "@/lib/artifactDispatcher";
+import ArtifactStage from "./workspace/ArtifactStage";
+import NexusNavbar from "./workspace/NexusNavbar";
 
 const MODE_COLORS: Record<string, string> = {
   assistant: "blue", codex: "purple", thinking: "purple", research: "cyan",
