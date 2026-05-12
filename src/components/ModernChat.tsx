@@ -766,6 +766,18 @@ const ModernChat: React.FC = () => {
       <ProPlanModal isOpen={proModalOpen} onClose={() => setProModalOpen(false)} reason={proModalReason} onProActivated={() => usage.refreshPro()} />
       <AchievementToast achievement={gamification.newAchievement} onDismiss={gamification.dismissAchievement} />
       <FloatingBadge />
+      <ArtifactStage artifacts={artifacts} isOpen={stageOpen} onClose={() => setStageOpen(false)} />
+
+      {/* Mobile floating workspace button */}
+      {isMobile && artifacts.length > 0 && !stageOpen && (
+        <button
+          onClick={() => setStageOpen(true)}
+          className="fixed bottom-24 right-3 z-30 h-11 px-3 rounded-full bg-gradient-brand text-white text-xs font-semibold shadow-xl flex items-center gap-1.5"
+        >
+          <Sparkles className="h-3.5 w-3.5" />
+          Workspace · {artifacts.length}
+        </button>
+      )}
     </div>
   );
 };
