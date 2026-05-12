@@ -450,6 +450,12 @@ const ModernChat: React.FC = () => {
       />
 
       <div className={cn("flex-1 flex flex-col min-w-0 relative z-10", showCanvas && "hidden md:flex")}>
+        <NexusNavbar
+          projectName={chat.conversations.find(c => c.id === chat.activeConvId)?.title || "New session"}
+          artifactCount={artifacts.length}
+          syncStatus={isLoading ? "syncing" : "synced"}
+          onOpenStage={() => setStageOpen(true)}
+        />
         {/* Header */}
         <header className="flex items-center gap-2 px-3 py-2.5 border-b border-border/5 bg-card/30 backdrop-blur-3xl sticky top-0 z-10">
           <Button variant="ghost" size="icon" className="h-8 w-8 hover:bg-accent/30 rounded-xl" onClick={() => setSidebarOpen(!sidebarOpen)}>
