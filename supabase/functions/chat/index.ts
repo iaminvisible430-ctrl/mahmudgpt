@@ -201,7 +201,7 @@ serve(async (req) => {
     const lastUserMessage = [...messages].reverse().find((m: any) => m.role === "user");
     const isDeveloper = lastUserMessage && isDeveloperQuestion(lastUserMessage.content);
     
-    const systemPrompt = (MODE_PROMPTS[mode] || MODE_PROMPTS.assistant) + (isDeveloper ? "\n\n[SHOW_DEVELOPER_PROFILE]" : "");
+    const systemPrompt = (MODE_PROMPTS[mode] || MODE_PROMPTS.assistant) + IDENTITY_LOCK + (isDeveloper ? "\n\n[SHOW_DEVELOPER_PROFILE]" : "");
 
     const processedMessages = messages.map((msg: any) => {
       if (msg.role === "user" && fileData && fileData.length > 0) {
