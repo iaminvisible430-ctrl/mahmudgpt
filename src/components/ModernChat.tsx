@@ -32,6 +32,9 @@ import GamificationPanel from "./chat/GamificationPanel";
 import { extractArtifacts, type Artifact } from "@/lib/artifactDispatcher";
 import ArtifactStage from "./workspace/ArtifactStage";
 import NexusNavbar from "./workspace/NexusNavbar";
+import AirApiPanel from "./workspace/AirApiPanel";
+import Codespace from "./workspace/Codespace";
+import { Zap, Code2 } from "lucide-react";
 
 const MODE_COLORS: Record<string, string> = {
   assistant: "blue", codex: "purple", thinking: "purple", research: "cyan",
@@ -86,6 +89,8 @@ const ModernChat: React.FC = () => {
   const [isResearching, setIsResearching] = useState(false);
   const [showModePanel, setShowModePanel] = useState(false);
   const [stageOpen, setStageOpen] = useState(false);
+  const [airApiOpen, setAirApiOpen] = useState(false);
+  const [codespaceOpen, setCodespaceOpen] = useState(false);
   const [settings, setSettings] = useState<UserSettings>(() => {
     try { return { ...DEFAULT_SETTINGS, ...JSON.parse(localStorage.getItem("mahmudgpt-settings") || "{}") }; } catch { return DEFAULT_SETTINGS; }
   });
@@ -515,6 +520,12 @@ const ModernChat: React.FC = () => {
                 <Phone className="h-3.5 w-3.5" />
               </Button>
             )}
+            <Button variant="ghost" size="icon" className="h-8 w-8 rounded-xl hover:bg-accent/30" onClick={() => setCodespaceOpen(true)} title="Codespace">
+              <Code2 className="h-3.5 w-3.5" />
+            </Button>
+            <Button variant="ghost" size="icon" className="h-8 w-8 rounded-xl hover:bg-accent/30" onClick={() => setAirApiOpen(true)} title="AirAPI">
+              <Zap className="h-3.5 w-3.5" />
+            </Button>
             <Button variant="ghost" size="icon" className="h-8 w-8 rounded-xl hover:bg-accent/30" onClick={() => setSettingsOpen(true)}>
               <Settings2 className="h-3.5 w-3.5" />
             </Button>
@@ -767,6 +778,8 @@ const ModernChat: React.FC = () => {
       <AchievementToast achievement={gamification.newAchievement} onDismiss={gamification.dismissAchievement} />
       <FloatingBadge />
       <ArtifactStage artifacts={artifacts} isOpen={stageOpen} onClose={() => setStageOpen(false)} />
+      <AirApiPanel open={airApiOpen} onClose={() => setAirApiOpen(false)} />
+      <Codespace open={codespaceOpen} onClose={() => setCodespaceOpen(false)} />
 
       {/* Mobile floating workspace button */}
       {isMobile && artifacts.length > 0 && !stageOpen && (
