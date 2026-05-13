@@ -109,11 +109,12 @@ serve(async (req) => {
   }
 
   // Real signal: bump usage + log
-  await admin.rpc; // noop placeholder
+  const { data: cur } = await admin
+    .from("api_keys").select("request_count").eq("id", keyRow.id).single();
   await admin
     .from("api_keys")
     .update({
-      request_count: (await admin.from("api_keys").select("request_count").eq("id", keyRow.id).single()).data?.request_count + 1 || 1,
+      request_count: (cur?.request_count ?? 0) + 1,
       last_used_at: new Date().toISOString(),
     })
     .eq("id", keyRow.id);
