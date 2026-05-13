@@ -20,3 +20,12 @@ verify_jwt = false
 
 [functions.save-memory]
 verify_jwt = false
+
+[functions.airapi-keys]
+verify_jwt = false
+
+[functions.airapi]
+verify_jwt = false
+
+[functions.edit-image]
+verify_jwt = false
