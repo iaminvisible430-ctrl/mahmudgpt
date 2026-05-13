@@ -256,11 +256,12 @@ serve(async (req) => {
         
         const modelsToTry = [
           primaryModel,
+          "gemini-flash-latest",
+          "gemini-2.5-flash",
+          "gemini-2.5-flash-lite",
           "gemini-2.0-flash",
           "gemini-2.0-flash-lite",
-          "gemini-1.5-flash",
-          "gemini-1.5-flash-8b",
-          "gemini-2.5-flash-preview-05-20",
+          "gemini-pro-latest",
         ].filter((v, i, a) => a.indexOf(v) === i);
         
         const geminiMessages = allMessages.map(m => ({
