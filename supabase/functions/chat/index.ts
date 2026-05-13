@@ -229,12 +229,12 @@ serve(async (req) => {
     console.log(`Mode: ${mode}, Model: ${model}`);
 
     const GEMINI_MODEL_MAP: Record<string, string> = {
-      "google/gemini-3-flash-preview": "gemini-2.0-flash",
-      "google/gemini-3-pro-preview": "gemini-2.5-pro-preview-06-05",
-      "google/gemini-3.1-pro-preview": "gemini-2.5-pro-preview-06-05",
-      "google/gemini-2.5-flash": "gemini-2.5-flash-preview-05-20",
-      "google/gemini-2.5-pro": "gemini-2.5-pro-preview-06-05",
-      "openai/gpt-5.2": "gemini-2.5-pro-preview-06-05",
+      "google/gemini-3-flash-preview": "gemini-flash-latest",
+      "google/gemini-3-pro-preview": "gemini-pro-latest",
+      "google/gemini-3.1-pro-preview": "gemini-pro-latest",
+      "google/gemini-2.5-flash": "gemini-2.5-flash",
+      "google/gemini-2.5-pro": "gemini-pro-latest",
+      "openai/gpt-5.2": "gemini-pro-latest",
     };
 
     const allMessages = [{ role: "system", content: systemPrompt }, ...processedMessages];
