@@ -19,45 +19,45 @@ html, body {
 
 @layer base {
   :root {
-    /* AirNexus Light — Stark White / Surface */
+    /* AirNexus Light — Stark White / Pure Black contrast */
     --background: 0 0% 100%;
-    --surface: 210 40% 98%;
-    --foreground: 222 47% 11%;
+    --surface: 0 0% 98%;
+    --foreground: 0 0% 6%;
     --gradient-brand: linear-gradient(135deg, #3B82F6 0%, #D946EF 50%, #8B5CF6 100%);
     --brand-blue: 217 91% 60%;
     --brand-pink: 292 84% 61%;
     --brand-violet: 258 90% 66%;
     --card: 0 0% 100%;
-    --card-foreground: 220 15% 15%;
+    --card-foreground: 0 0% 6%;
     --popover: 0 0% 100%;
-    --popover-foreground: 220 15% 15%;
-    --primary: 260 80% 60%;
+    --popover-foreground: 0 0% 6%;
+    --primary: 0 0% 6%;
     --primary-foreground: 0 0% 100%;
-    --secondary: 220 15% 95%;
-    --secondary-foreground: 220 15% 25%;
-    --muted: 220 15% 96%;
-    --muted-foreground: 220 10% 46%;
-    --accent: 220 15% 93%;
-    --accent-foreground: 220 15% 25%;
+    --secondary: 0 0% 96%;
+    --secondary-foreground: 0 0% 10%;
+    --muted: 0 0% 96%;
+    --muted-foreground: 0 0% 40%;
+    --accent: 0 0% 94%;
+    --accent-foreground: 0 0% 10%;
     --destructive: 0 72% 51%;
     --destructive-foreground: 0 0% 100%;
-    --border: 220 13% 90%;
-    --input: 220 13% 90%;
-    --ring: 260 80% 60%;
-    --radius: 0.75rem;
-    --sidebar-background: 0 0% 98%;
-    --sidebar-foreground: 240 5.3% 26.1%;
-    --sidebar-primary: 260 80% 60%;
-    --sidebar-primary-foreground: 0 0% 98%;
-    --sidebar-accent: 240 4.8% 95.9%;
-    --sidebar-accent-foreground: 240 5.9% 10%;
-    --sidebar-border: 220 13% 91%;
-    --sidebar-ring: 260 80% 60%;
-    --chat-user-bg: 220 15% 96%;
+    --border: 0 0% 90%;
+    --input: 0 0% 90%;
+    --ring: 217 91% 60%;
+    --radius: 0.875rem;
+    --sidebar-background: 0 0% 99%;
+    --sidebar-foreground: 0 0% 18%;
+    --sidebar-primary: 217 91% 60%;
+    --sidebar-primary-foreground: 0 0% 100%;
+    --sidebar-accent: 0 0% 95%;
+    --sidebar-accent-foreground: 0 0% 10%;
+    --sidebar-border: 0 0% 92%;
+    --sidebar-ring: 217 91% 60%;
+    --chat-user-bg: 0 0% 96%;
     --chat-assistant-bg: 0 0% 100%;
-    --glow-primary: 260 80% 60%;
-    --glow-secondary: 200 80% 60%;
-    --glow-accent: 320 80% 60%;
+    --glow-primary: 217 91% 60%;
+    --glow-secondary: 292 84% 61%;
+    --glow-accent: 258 90% 66%;
   }
 
   .dark {
