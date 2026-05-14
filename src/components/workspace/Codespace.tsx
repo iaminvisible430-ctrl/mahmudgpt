@@ -1,220 +1,216 @@
-// Codespace-lite: Monaco multi-file editor + WebContainer Node runtime + xterm terminal.
-// JS/TS execution is in-browser via StackBlitz WebContainers (no backend).
-import React, { useEffect, useRef, useState } from "react";
-import Editor from "@monaco-editor/react";
-import { WebContainer } from "@webcontainer/api";
-import { Terminal } from "xterm";
-import { FitAddon } from "xterm-addon-fit";
-import "xterm/css/xterm.css";
+// Codespace — cloud-powered IDE using Sandpack (works in any iframe, no COOP/COEP).
+// Supports JavaScript / TypeScript / React / Vue / Node, plus embedded DartPad for Flutter.
+import React, { useState, useEffect, useMemo } from "react";
+import {
+  Sandpack,
+  SandpackProvider,
+  SandpackLayout,
+  SandpackCodeEditor,
+  SandpackPreview,
+  SandpackConsole,
+  SandpackFileExplorer,
+} from "@codesandbox/sandpack-react";
 import { Button } from "@/components/ui/button";
-import { Play, Square, FileCode, Plus, X, Loader2, Globe } from "lucide-react";
+import { X, Code2, Smartphone, Globe, RefreshCw, Maximize2, Minimize2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
-interface FileMap { [path: string]: string; }
+export type CodespaceTemplate =
+  | "react"
+  | "react-ts"
+  | "vanilla"
+  | "vanilla-ts"
+  | "vue"
+  | "node"
+  | "static"
+  | "flutter";
 
-const STARTER_FILES: FileMap = {
-  "package.json": JSON.stringify({
-    name: "airnexus-codespace",
-    type: "module",
-    scripts: { dev: "node index.js" },
-    dependencies: {},
-  }, null, 2),
-  "index.js": `console.log("Hello from AirNexus Codespace");
-console.log("Node:", process.version);
+interface Props {
+  open: boolean;
+  onClose: () => void;
+  /** Optional pre-loaded files keyed by path (e.g. "/App.js") */
+  initialFiles?: Record<string, string>;
+  initialTemplate?: CodespaceTemplate;
+}
 
-// Try a tiny HTTP server:
-// import http from 'http';
-// http.createServer((req, res) => res.end('hi')).listen(3000);
-`,
+const TEMPLATE_LABELS: Record<CodespaceTemplate, string> = {
+  react: "React",
+  "react-ts": "React + TS",
+  vanilla: "JavaScript",
+  "vanilla-ts": "TypeScript",
+  vue: "Vue",
+  node: "Node.js",
+  static: "HTML/CSS",
+  flutter: "Flutter (Dart)",
 };
 
-let containerSingleton: WebContainer | null = null;
+const STARTERS: Record<Exclude<CodespaceTemplate, "flutter">, Record<string, string>> = {
+  react: {
+    "/App.js": `export default function App() {
+  return (
+    <div style={{fontFamily:'Segoe UI,system-ui',padding:24,background:'linear-gradient(135deg,#3B82F6,#D946EF,#8B5CF6)',color:'#fff',borderRadius:16,minHeight:'100vh'}}>
+      <h1>Hello from AirNexus Codespace ✨</h1>
+      <p>Edit App.js and watch the preview hot-reload.</p>
+    </div>
+  );
+}`,
+  },
+  "react-ts": {
+    "/App.tsx": `export default function App(){
+  return <h1 style={{fontFamily:'Segoe UI'}}>AirNexus React + TS</h1>;
+}`,
+  },
+  vanilla: {
+    "/index.js": `document.body.style.cssText='font-family:Segoe UI;padding:24px;background:#0F172A;color:#fff';
+document.body.innerHTML='<h1>AirNexus JavaScript Codespace</h1><p>Open the console panel to see logs.</p>';
+console.log('Hello from Codespace');`,
+  },
+  "vanilla-ts": {
+    "/index.ts": `const msg: string = "AirNexus TypeScript Codespace";
+document.body.innerHTML = \`<h1 style="font-family:Segoe UI">\${msg}</h1>\`;
+console.log(msg);`,
+  },
+  vue: {
+    "/src/App.vue": `<template>
+  <div :style="{fontFamily:'Segoe UI',padding:'24px'}">
+    <h1>{{ msg }}</h1>
+  </div>
+</template>
+<script setup>
+import { ref } from 'vue';
+const msg = ref('AirNexus Vue Codespace');
+</script>`,
+  },
+  node: {
+    "/index.js": `console.log("AirNexus Node Codespace");
+console.log("Node version:", process.version);
+const arr = [1,2,3].map(n => n * n);
+console.log("squares:", arr);`,
+  },
+  static: {
+    "/index.html": `<!DOCTYPE html><html><head><meta charset="utf-8"><title>AirNexus</title>
+<style>body{font-family:'Segoe UI',system-ui;background:#0F172A;color:#fff;padding:24px}
+h1{background:linear-gradient(135deg,#3B82F6,#D946EF,#8B5CF6);-webkit-background-clip:text;color:transparent}</style>
+</head><body><h1>AirNexus Static Codespace</h1><p>Edit index.html and the preview updates live.</p></body></html>`,
+  },
+};
 
-interface Props { open: boolean; onClose: () => void; }
+const Codespace: React.FC<Props> = ({ open, onClose, initialFiles, initialTemplate = "react" }) => {
+  const [template, setTemplate] = useState<CodespaceTemplate>(initialTemplate);
+  const [fullscreen, setFullscreen] = useState(true);
+  const [reloadKey, setReloadKey] = useState(0);
 
-const Codespace: React.FC<Props> = ({ open, onClose }) => {
-  const [files, setFiles] = useState<FileMap>(STARTER_FILES);
-  const [active, setActive] = useState("index.js");
-  const [booting, setBooting] = useState(false);
-  const [running, setRunning] = useState(false);
-  const [previewUrl, setPreviewUrl] = useState<string | null>(null);
-  const termRef = useRef<HTMLDivElement>(null);
-  const xtermRef = useRef<Terminal | null>(null);
-  const fitRef = useRef<FitAddon | null>(null);
-  const procRef = useRef<any>(null);
-  const wcRef = useRef<WebContainer | null>(null);
-
-  // init terminal once
   useEffect(() => {
-    if (!open || !termRef.current || xtermRef.current) return;
-    const term = new Terminal({
-      convertEol: true, fontSize: 12, theme: { background: "#000000", foreground: "#e5e5e5" },
-      fontFamily: "JetBrains Mono, monospace",
-    });
-    const fit = new FitAddon();
-    term.loadAddon(fit);
-    term.open(termRef.current);
-    setTimeout(() => fit.fit(), 50);
-    xtermRef.current = term;
-    fitRef.current = fit;
-    term.writeln("\x1b[1;36mAirNexus Codespace\x1b[0m — Node + npm in your browser");
-    term.writeln("Press \x1b[33mRun\x1b[0m to boot the WebContainer.");
-    const onResize = () => fit.fit();
-    window.addEventListener("resize", onResize);
-    return () => { window.removeEventListener("resize", onResize); };
-  }, [open]);
+    if (open) setTemplate(initialTemplate);
+  }, [open, initialTemplate]);
 
-  const boot = async () => {
-    if (wcRef.current) return wcRef.current;
-    setBooting(true);
-    xtermRef.current?.writeln("\r\n\x1b[2m• Booting WebContainer…\x1b[0m");
-    try {
-      if (!containerSingleton) containerSingleton = await WebContainer.boot();
-      wcRef.current = containerSingleton;
-      const tree: any = {};
-      Object.entries(files).forEach(([path, content]) => {
-        tree[path] = { file: { contents: content } };
-      });
-      await wcRef.current.mount(tree);
-      wcRef.current.on("server-ready", (_port, url) => {
-        setPreviewUrl(url);
-        xtermRef.current?.writeln(`\r\n\x1b[1;32m▶ Preview ready:\x1b[0m ${url}`);
-      });
-      xtermRef.current?.writeln("\x1b[2m• Ready.\x1b[0m");
-    } catch (e: any) {
-      xtermRef.current?.writeln(`\r\n\x1b[31m✖ ${e.message}\x1b[0m`);
-      xtermRef.current?.writeln("\x1b[2m  (WebContainers require cross-origin isolation; preview env may not support it.)\x1b[0m");
-    } finally { setBooting(false); }
-    return wcRef.current!;
-  };
-
-  const run = async () => {
-    const wc = await boot();
-    if (!wc) return;
-    // sync current files into FS
-    for (const [path, content] of Object.entries(files)) {
-      try { await wc.fs.writeFile(path, content); } catch {}
-    }
-    setRunning(true);
-    xtermRef.current?.writeln("\r\n\x1b[1;36m$ npm install && npm run dev\x1b[0m");
-    try {
-      const install = await wc.spawn("npm", ["install"]);
-      install.output.pipeTo(new WritableStream({ write: c => xtermRef.current?.write(c) }));
-      const code = await install.exit;
-      if (code !== 0) { xtermRef.current?.writeln(`\r\n\x1b[31m✖ install failed (${code})\x1b[0m`); setRunning(false); return; }
-
-      const proc = await wc.spawn("npm", ["run", "dev"]);
-      procRef.current = proc;
-      proc.output.pipeTo(new WritableStream({ write: c => xtermRef.current?.write(c) }));
-      proc.exit.then(c => { xtermRef.current?.writeln(`\r\n\x1b[2m• exited (${c})\x1b[0m`); setRunning(false); });
-    } catch (e: any) {
-      xtermRef.current?.writeln(`\r\n\x1b[31m✖ ${e.message}\x1b[0m`);
-      setRunning(false);
-    }
-  };
-
-  const stop = async () => {
-    try { procRef.current?.kill(); } catch {}
-    setRunning(false);
-  };
-
-  const addFile = () => {
-    const name = prompt("File name (e.g. utils.js)");
-    if (!name || files[name]) return;
-    setFiles({ ...files, [name]: "// new file\n" });
-    setActive(name);
-  };
-
-  const removeFile = (name: string) => {
-    if (Object.keys(files).length === 1) return;
-    const next = { ...files }; delete next[name];
-    setFiles(next);
-    if (active === name) setActive(Object.keys(next)[0]);
-  };
+  const files = useMemo(() => {
+    if (initialFiles && Object.keys(initialFiles).length) return initialFiles;
+    if (template === "flutter") return {};
+    return STARTERS[template];
+  }, [initialFiles, template]);
 
   if (!open) return null;
 
-  const lang = (() => {
-    if (active.endsWith(".ts") || active.endsWith(".tsx")) return "typescript";
-    if (active.endsWith(".json")) return "json";
-    if (active.endsWith(".css")) return "css";
-    if (active.endsWith(".html")) return "html";
-    if (active.endsWith(".md")) return "markdown";
-    return "javascript";
-  })();
-
   return (
-    <div className="fixed inset-0 z-50 bg-background/90 backdrop-blur-md flex flex-col">
+    <div className={cn("fixed inset-0 z-50 bg-background/95 backdrop-blur-md flex flex-col")}>
       {/* Header */}
-      <div className="flex items-center justify-between px-3 sm:px-4 py-2 border-b border-border bg-background">
+      <div className="flex items-center justify-between px-2 sm:px-4 py-2 border-b border-border bg-background gap-2">
         <div className="flex items-center gap-2 min-w-0">
-          <div className="h-7 w-7 rounded-md bg-gradient-brand flex items-center justify-center shrink-0">
-            <FileCode className="h-3.5 w-3.5 text-white" />
+          <div className="h-7 w-7 rounded-md bg-gradient-to-br from-[#3B82F6] via-[#D946EF] to-[#8B5CF6] flex items-center justify-center shrink-0">
+            <Code2 className="h-3.5 w-3.5 text-white" />
           </div>
           <span className="text-sm font-semibold truncate">Codespace</span>
-          <span className="text-[10px] text-muted-foreground hidden sm:inline">Node · npm · in-browser</span>
+          <span className="hidden sm:inline text-[10px] text-muted-foreground">cloud · multi-language</span>
         </div>
-        <div className="flex items-center gap-1.5">
-          {!running ? (
-            <Button size="sm" onClick={run} disabled={booting} className="bg-gradient-brand text-white h-8">
-              {booting ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <><Play className="h-3.5 w-3.5 mr-1" />Run</>}
-            </Button>
-          ) : (
-            <Button size="sm" variant="destructive" onClick={stop} className="h-8">
-              <Square className="h-3.5 w-3.5 mr-1" />Stop
-            </Button>
-          )}
+
+        <div className="flex items-center gap-1 overflow-x-auto max-w-[55vw] sm:max-w-none">
+          {(Object.keys(TEMPLATE_LABELS) as CodespaceTemplate[]).map((t) => (
+            <button
+              key={t}
+              onClick={() => setTemplate(t)}
+              className={cn(
+                "px-2 py-1 text-[10px] sm:text-[11px] rounded-md whitespace-nowrap transition-colors",
+                template === t
+                  ? "bg-gradient-to-r from-[#3B82F6] via-[#D946EF] to-[#8B5CF6] text-white"
+                  : "bg-muted/50 text-muted-foreground hover:bg-muted",
+              )}
+            >
+              {t === "flutter" ? <Smartphone className="h-3 w-3 inline mr-0.5" /> : null}
+              {TEMPLATE_LABELS[t]}
+            </button>
+          ))}
+        </div>
+
+        <div className="flex items-center gap-1 shrink-0">
+          <Button size="icon" variant="ghost" className="h-8 w-8" onClick={() => setReloadKey((k) => k + 1)} title="Reload preview">
+            <RefreshCw className="h-3.5 w-3.5" />
+          </Button>
+          <Button size="icon" variant="ghost" className="h-8 w-8 hidden sm:inline-flex" onClick={() => setFullscreen((f) => !f)}>
+            {fullscreen ? <Minimize2 className="h-3.5 w-3.5" /> : <Maximize2 className="h-3.5 w-3.5" />}
+          </Button>
           <Button size="icon" variant="ghost" className="h-8 w-8" onClick={onClose}>
             <X className="h-4 w-4" />
           </Button>
         </div>
       </div>
 
-      {/* Body — mobile: stacked, desktop: split */}
-      <div className="flex-1 flex flex-col lg:flex-row min-h-0">
-        {/* File tabs + editor */}
-        <div className="flex-1 min-h-0 flex flex-col">
-          <div className="flex items-center gap-1 px-2 py-1 border-b border-border overflow-x-auto bg-muted/30">
-            {Object.keys(files).map(f => (
-              <button key={f} onClick={() => setActive(f)}
-                className={cn("group px-2.5 py-1 text-xs rounded-md flex items-center gap-1 shrink-0",
-                  active === f ? "bg-background border border-border" : "hover:bg-accent text-muted-foreground")}>
-                {f}
-                {Object.keys(files).length > 1 && (
-                  <span onClick={(e) => { e.stopPropagation(); removeFile(f); }}
-                    className="opacity-0 group-hover:opacity-100 hover:text-destructive">×</span>
-                )}
-              </button>
-            ))}
-            <button onClick={addFile} className="p-1 rounded hover:bg-accent shrink-0"><Plus className="h-3 w-3" /></button>
-          </div>
-          <div className="flex-1 min-h-0">
-            <Editor
-              height="100%" theme="vs-dark" language={lang} value={files[active]}
-              onChange={(v) => setFiles({ ...files, [active]: v ?? "" })}
-              options={{
-                minimap: { enabled: false }, fontSize: 13, fontFamily: "JetBrains Mono, monospace",
-                tabSize: 2, scrollBeyondLastLine: false, automaticLayout: true,
-              }}
-            />
-          </div>
-        </div>
-
-        {/* Terminal + preview */}
-        <div className="lg:w-[420px] border-t lg:border-t-0 lg:border-l border-border flex flex-col h-[40vh] lg:h-auto">
-          {previewUrl && (
-            <div className="border-b border-border">
-              <div className="flex items-center gap-1.5 px-3 py-1.5 text-[11px] bg-muted/40">
-                <Globe className="h-3 w-3" /> <span className="truncate flex-1">{previewUrl}</span>
+      {/* Body */}
+      <div className="flex-1 min-h-0">
+        {template === "flutter" ? (
+          <FlutterPad key={reloadKey} />
+        ) : (
+          <SandpackProvider
+            key={`${template}-${reloadKey}`}
+            template={template === "node" ? "node" : (template as any)}
+            files={files}
+            theme="dark"
+            options={{ recompileMode: "delayed", recompileDelay: 500 }}
+          >
+            <SandpackLayout style={{ height: "100%", border: "none", borderRadius: 0 }}>
+              <div className="hidden lg:block w-44 border-r border-border">
+                <SandpackFileExplorer style={{ height: "100%" }} />
               </div>
-              <iframe src={previewUrl} className="w-full h-40 bg-white" title="preview" />
-            </div>
-          )}
-          <div ref={termRef} className="flex-1 bg-black p-1 min-h-0" />
-        </div>
+              <div className="flex-1 min-w-0 flex flex-col lg:flex-row">
+                <div className="flex-1 min-h-[40vh] lg:min-h-0">
+                  <SandpackCodeEditor showTabs showLineNumbers wrapContent style={{ height: "100%" }} />
+                </div>
+                <div className="flex-1 min-h-[40vh] lg:min-h-0 lg:border-l border-t lg:border-t-0 border-border flex flex-col">
+                  {template === "node" ? (
+                    <SandpackConsole style={{ height: "100%" }} resetOnPreviewRestart />
+                  ) : (
+                    <>
+                      <SandpackPreview
+                        style={{ flex: 1, minHeight: 0 }}
+                        showOpenInCodeSandbox={false}
+                        showRefreshButton
+                      />
+                      <div className="h-32 border-t border-border">
+                        <SandpackConsole style={{ height: "100%" }} />
+                      </div>
+                    </>
+                  )}
+                </div>
+              </div>
+            </SandpackLayout>
+          </SandpackProvider>
+        )}
       </div>
     </div>
   );
 };
+
+const FlutterPad: React.FC = () => (
+  <div className="w-full h-full flex flex-col">
+    <div className="flex items-center gap-1.5 px-3 py-1.5 bg-muted/40 border-b border-border text-[11px]">
+      <Globe className="h-3 w-3" />
+      <span>DartPad — runs Flutter / Dart in the cloud</span>
+    </div>
+    <iframe
+      src="https://dartpad.dev/embed-flutter.html?theme=dark&split=60"
+      className="w-full flex-1 bg-white"
+      title="Flutter DartPad"
+    />
+  </div>
+);
 
 export default Codespace;

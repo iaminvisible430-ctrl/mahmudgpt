@@ -91,6 +91,7 @@ const ModernChat: React.FC = () => {
   const [stageOpen, setStageOpen] = useState(false);
   const [airApiOpen, setAirApiOpen] = useState(false);
   const [codespaceOpen, setCodespaceOpen] = useState(false);
+  const [codespaceSeed, setCodespaceSeed] = useState<{ files?: Record<string, string>; template?: any } | null>(null);
   const [settings, setSettings] = useState<UserSettings>(() => {
     try { return { ...DEFAULT_SETTINGS, ...JSON.parse(localStorage.getItem("mahmudgpt-settings") || "{}") }; } catch { return DEFAULT_SETTINGS; }
   });
@@ -123,16 +124,23 @@ const ModernChat: React.FC = () => {
   const isMobile = useIsMobile();
   const chat = useChatPersistence();
 
-  // Auth guard
+  // Auth guard + capture user display name
+  const [userName, setUserName] = useState<string>("");
   useEffect(() => {
-    const checkAuth = async () => {
-      const { data: { session } } = await supabase.auth.getSession();
-      if (!session) navigate("/");
+    const apply = (session: any) => {
+      if (!session) { navigate("/"); return; }
+      const u = session.user;
+      const meta = u?.user_metadata || {};
+      const raw =
+        meta.full_name ||
+        meta.name ||
+        meta.preferred_username ||
+        (u?.email ? u.email.split("@")[0] : "");
+      const first = String(raw).split(/[\s._-]+/)[0] || "there";
+      setUserName(first.charAt(0).toUpperCase() + first.slice(1));
     };
-    checkAuth();
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((_, session) => {
-      if (!session) navigate("/");
-    });
+    supabase.auth.getSession().then(({ data: { session } }) => apply(session));
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((_, session) => apply(session));
     return () => subscription.unsubscribe();
   }, [navigate]);
 
@@ -549,7 +557,7 @@ const ModernChat: React.FC = () => {
         </header>
 
         {/* Messages */}
-        <div ref={scrollContainerRef} className="flex-1 overflow-y-auto message-list">
+        <div ref={scrollContainerRef} className="flex-1 overflow-y-auto message-list" style={{ overscrollBehavior: "contain", WebkitOverflowScrolling: "touch" }}>
           {chat.loadingMessages ? (
             <div className="flex flex-col gap-4 p-4 max-w-3xl mx-auto mt-4">
               {[1, 2, 3].map(i => (
@@ -573,8 +581,10 @@ const ModernChat: React.FC = () => {
               </div>
 
               <div>
-                <h2 className="text-3xl sm:text-4xl font-bold mb-2 font-['Space_Grotesk'] gradient-text">AirNexus</h2>
-                <p className="text-xs sm:text-sm text-muted-foreground/40">What can I help you with today?</p>
+                <h2 className="text-3xl sm:text-4xl font-bold mb-2 font-['Space_Grotesk'] gradient-text">
+                  Hi {userName || "there"} 👋
+                </h2>
+                <p className="text-xs sm:text-sm text-muted-foreground/60">What can I help you with today?</p>
               </div>
 
               {/* Suggestion Grid */}
@@ -760,7 +770,20 @@ const ModernChat: React.FC = () => {
 
       {/* Canvas panels */}
       {codeCanvasContent !== null && (
-        <CodeCanvas content={codeCanvasContent} onClose={() => setCodeCanvasContent(null)} onAutoDebug={handleAutoDebug} />
+        <CodeCanvas
+          content={codeCanvasContent}
+          onClose={() => setCodeCanvasContent(null)}
+          onAutoDebug={handleAutoDebug}
+          onOpenInCodespace={(files, template) => {
+            setCodespaceSeed({ files, template });
+            setCodespaceOpen(true);
+          }}
+          onRewrite={(instruction, code) => {
+            const prompt = `Rewrite/refactor the following code per this instruction: "${instruction}". Return ONLY the full updated code in fenced blocks (preserve filenames as comments).\n\n\`\`\`\n${code}\n\`\`\``;
+            setInput(prompt);
+            setTimeout(() => textareaRef.current?.focus(), 50);
+          }}
+        />
       )}
       {writingCanvasContent !== null && (
         <WritingCanvas initialContent={writingCanvasContent} onClose={() => setWritingCanvasContent(null)} />
@@ -779,7 +802,12 @@ const ModernChat: React.FC = () => {
       <FloatingBadge />
       <ArtifactStage artifacts={artifacts} isOpen={stageOpen} onClose={() => setStageOpen(false)} />
       <AirApiPanel open={airApiOpen} onClose={() => setAirApiOpen(false)} />
-      <Codespace open={codespaceOpen} onClose={() => setCodespaceOpen(false)} />
+      <Codespace
+        open={codespaceOpen}
+        onClose={() => { setCodespaceOpen(false); setCodespaceSeed(null); }}
+        initialFiles={codespaceSeed?.files}
+        initialTemplate={codespaceSeed?.template}
+      />
 
       {/* Mobile floating workspace button */}
       {isMobile && artifacts.length > 0 && !stageOpen && (
