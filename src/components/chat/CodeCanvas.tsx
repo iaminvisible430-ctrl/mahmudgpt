@@ -136,6 +136,42 @@ const CodeCanvas: React.FC<Props> = ({ content, onClose, onAutoDebug, onOpenInCo
           <Button variant="ghost" size="sm" onClick={handleRun} className="h-7 text-xs gap-1 text-green-400 hover:text-green-300 hover:bg-green-500/10">
             <Play className="h-3 w-3" /> Run
           </Button>
+          {onOpenInCodespace && (
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => {
+                const fileMap: Record<string, string> = {};
+                files.forEach((f) => { fileMap["/" + f.name.replace(/^\/+/, "")] = f.content; });
+                const lower = files.map(f => f.language.toLowerCase()).join(",");
+                const tmpl = lower.includes("jsx") || lower.includes("tsx") || lower.includes("react")
+                  ? "react"
+                  : lower.includes("vue") ? "vue"
+                  : lower.includes("html") ? "static"
+                  : lower.includes("ts") ? "vanilla-ts"
+                  : "vanilla";
+                onOpenInCodespace(fileMap, tmpl);
+              }}
+              className="h-7 text-xs gap-1 text-blue-400 hover:text-blue-300 hover:bg-blue-500/10"
+              title="Open in cloud Codespace"
+            >
+              <Cloud className="h-3 w-3" />
+            </Button>
+          )}
+          {onRewrite && (
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => {
+                const instr = window.prompt("How should the AI rewrite this code?", "Refactor for clarity and add comments");
+                if (instr) onRewrite(instr, activeFile.content);
+              }}
+              className="h-7 text-xs gap-1 text-purple-400 hover:text-purple-300 hover:bg-purple-500/10"
+              title="AI rewrite"
+            >
+              <Wand2 className="h-3 w-3" />
+            </Button>
+          )}
           <Button variant="ghost" size="sm" onClick={handleDebug} className="h-7 text-xs gap-1">
             <Bug className="h-3 w-3" />
           </Button>
