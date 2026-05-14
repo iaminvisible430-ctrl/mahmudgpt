@@ -71,8 +71,9 @@ serve(async (req) => {
     // ---- 2) Fallback: Google Gemini REST direct ----
     if (GEMINI_API_KEY) {
       const geminiModels = [
+        "gemini-2.5-flash-image-preview",
         "gemini-2.5-flash-image",
-        "gemini-2.0-flash-preview-image-generation",
+        "gemini-2.0-flash-exp",
       ];
       for (const m of geminiModels) {
         try {
