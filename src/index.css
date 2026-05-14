@@ -9,6 +9,9 @@
 html, body {
   font-family: "Segoe UI", "Segoe UI Variable", -apple-system, BlinkMacSystemFont, system-ui, "Helvetica Neue", Arial, sans-serif;
   font-feature-settings: "ss01", "cv11";
+  /* Stop iOS rubber-band from dragging the whole app & breaking the top toolbar */
+  overscroll-behavior-y: none;
+  overflow-x: hidden;
 }
 
 /* SolaimanLipi-style Bengali font */
