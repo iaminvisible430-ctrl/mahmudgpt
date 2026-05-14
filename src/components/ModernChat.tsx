@@ -91,6 +91,7 @@ const ModernChat: React.FC = () => {
   const [stageOpen, setStageOpen] = useState(false);
   const [airApiOpen, setAirApiOpen] = useState(false);
   const [codespaceOpen, setCodespaceOpen] = useState(false);
+  const [codespaceSeed, setCodespaceSeed] = useState<{ files?: Record<string, string>; template?: any } | null>(null);
   const [settings, setSettings] = useState<UserSettings>(() => {
     try { return { ...DEFAULT_SETTINGS, ...JSON.parse(localStorage.getItem("mahmudgpt-settings") || "{}") }; } catch { return DEFAULT_SETTINGS; }
   });
