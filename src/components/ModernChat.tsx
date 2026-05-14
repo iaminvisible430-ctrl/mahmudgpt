@@ -580,8 +580,10 @@ const ModernChat: React.FC = () => {
               </div>
 
               <div>
-                <h2 className="text-3xl sm:text-4xl font-bold mb-2 font-['Space_Grotesk'] gradient-text">AirNexus</h2>
-                <p className="text-xs sm:text-sm text-muted-foreground/40">What can I help you with today?</p>
+                <h2 className="text-3xl sm:text-4xl font-bold mb-2 font-['Space_Grotesk'] gradient-text">
+                  Hi {userName || "there"} 👋
+                </h2>
+                <p className="text-xs sm:text-sm text-muted-foreground/60">What can I help you with today?</p>
               </div>
 
               {/* Suggestion Grid */}
