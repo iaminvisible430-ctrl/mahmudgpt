@@ -770,7 +770,20 @@ const ModernChat: React.FC = () => {
 
       {/* Canvas panels */}
       {codeCanvasContent !== null && (
-        <CodeCanvas content={codeCanvasContent} onClose={() => setCodeCanvasContent(null)} onAutoDebug={handleAutoDebug} />
+        <CodeCanvas
+          content={codeCanvasContent}
+          onClose={() => setCodeCanvasContent(null)}
+          onAutoDebug={handleAutoDebug}
+          onOpenInCodespace={(files, template) => {
+            setCodespaceSeed({ files, template });
+            setCodespaceOpen(true);
+          }}
+          onRewrite={(instruction, code) => {
+            const prompt = `Rewrite/refactor the following code per this instruction: "${instruction}". Return ONLY the full updated code in fenced blocks (preserve filenames as comments).\n\n\`\`\`\n${code}\n\`\`\``;
+            setInput(prompt);
+            setTimeout(() => textareaRef.current?.focus(), 50);
+          }}
+        />
       )}
       {writingCanvasContent !== null && (
         <WritingCanvas initialContent={writingCanvasContent} onClose={() => setWritingCanvasContent(null)} />
