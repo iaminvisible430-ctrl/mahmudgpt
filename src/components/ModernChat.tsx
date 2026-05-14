@@ -557,7 +557,7 @@ const ModernChat: React.FC = () => {
         </header>
 
         {/* Messages */}
-        <div ref={scrollContainerRef} className="flex-1 overflow-y-auto message-list">
+        <div ref={scrollContainerRef} className="flex-1 overflow-y-auto message-list" style={{ overscrollBehavior: "contain", WebkitOverflowScrolling: "touch" }}>
           {chat.loadingMessages ? (
             <div className="flex flex-col gap-4 p-4 max-w-3xl mx-auto mt-4">
               {[1, 2, 3].map(i => (
