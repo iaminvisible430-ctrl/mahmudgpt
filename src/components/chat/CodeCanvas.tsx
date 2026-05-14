@@ -1,5 +1,5 @@
 import React, { useState, useMemo } from "react";
-import { X, Play, Copy, Check, Bug, FileCode, Maximize2, Minimize2, Download, SplitSquareHorizontal, Monitor } from "lucide-react";
+import { X, Play, Copy, Check, Bug, FileCode, Maximize2, Minimize2, Download, SplitSquareHorizontal, Monitor, Cloud, Wand2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Prism as SyntaxHighlighter } from "react-syntax-highlighter";
 import { oneDark } from "react-syntax-highlighter/dist/esm/styles/prism";
@@ -15,9 +15,11 @@ interface Props {
   content: string;
   onClose: () => void;
   onAutoDebug?: (code: string) => void;
+  onOpenInCodespace?: (files: Record<string, string>, template?: string) => void;
+  onRewrite?: (instruction: string, code: string) => void;
 }
 
-const CodeCanvas: React.FC<Props> = ({ content, onClose, onAutoDebug }) => {
+const CodeCanvas: React.FC<Props> = ({ content, onClose, onAutoDebug, onOpenInCodespace, onRewrite }) => {
   const [activeTab, setActiveTab] = useState(0);
   const [copied, setCopied] = useState(false);
   const [previewHtml, setPreviewHtml] = useState<string | null>(null);
