@@ -802,7 +802,12 @@ const ModernChat: React.FC = () => {
       <FloatingBadge />
       <ArtifactStage artifacts={artifacts} isOpen={stageOpen} onClose={() => setStageOpen(false)} />
       <AirApiPanel open={airApiOpen} onClose={() => setAirApiOpen(false)} />
-      <Codespace open={codespaceOpen} onClose={() => setCodespaceOpen(false)} />
+      <Codespace
+        open={codespaceOpen}
+        onClose={() => { setCodespaceOpen(false); setCodespaceSeed(null); }}
+        initialFiles={codespaceSeed?.files}
+        initialTemplate={codespaceSeed?.template}
+      />
 
       {/* Mobile floating workspace button */}
       {isMobile && artifacts.length > 0 && !stageOpen && (
