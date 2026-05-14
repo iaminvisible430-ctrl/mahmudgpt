@@ -123,16 +123,23 @@ const ModernChat: React.FC = () => {
   const isMobile = useIsMobile();
   const chat = useChatPersistence();
 
-  // Auth guard
+  // Auth guard + capture user display name
+  const [userName, setUserName] = useState<string>("");
   useEffect(() => {
-    const checkAuth = async () => {
-      const { data: { session } } = await supabase.auth.getSession();
-      if (!session) navigate("/");
+    const apply = (session: any) => {
+      if (!session) { navigate("/"); return; }
+      const u = session.user;
+      const meta = u?.user_metadata || {};
+      const raw =
+        meta.full_name ||
+        meta.name ||
+        meta.preferred_username ||
+        (u?.email ? u.email.split("@")[0] : "");
+      const first = String(raw).split(/[\s._-]+/)[0] || "there";
+      setUserName(first.charAt(0).toUpperCase() + first.slice(1));
     };
-    checkAuth();
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((_, session) => {
-      if (!session) navigate("/");
-    });
+    supabase.auth.getSession().then(({ data: { session } }) => apply(session));
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((_, session) => apply(session));
     return () => subscription.unsubscribe();
   }, [navigate]);
 
