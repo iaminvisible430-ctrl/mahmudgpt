@@ -219,46 +219,104 @@ const CodeCanvas: React.FC<Props> = ({ content, onClose, onAutoDebug, onRewrite 
         ))}
       </div>
 
-      {/* Main content: Code + Preview side by side */}
+      {/* Main content */}
       <div className="flex-1 flex overflow-hidden">
-        {/* Code panel */}
-        {(layout === "code" || layout === "split") && (
-          <div className={cn("overflow-auto", layout === "split" ? "w-1/2 border-r border-border/50" : "w-full")}>
-            <SyntaxHighlighter
-              language={activeFile.language}
-              style={oneDark}
-              showLineNumbers
-              customStyle={{ margin: 0, borderRadius: 0, minHeight: "100%", fontSize: "0.8rem", background: "transparent" }}
-            >
-              {activeFile.content}
-            </SyntaxHighlighter>
-          </div>
-        )}
-
-        {/* Preview panel - large, side by side */}
-        {(layout === "split" || layout === "preview") && (
-          <div className={cn("flex flex-col", layout === "split" ? "w-1/2" : "w-full")}>
-            {previewHtml ? (
-              <iframe
-                srcDoc={previewHtml}
-                className="w-full h-full border-0"
-                sandbox="allow-scripts allow-modals"
-                title="Live Preview"
-                style={{ background: "#fff" }}
-              />
-            ) : (
-              <div className="flex-1 flex items-center justify-center text-muted-foreground">
-                <div className="text-center">
-                  <Monitor className="h-12 w-12 mx-auto mb-3 opacity-30" />
-                  <p className="text-sm font-medium">Click <strong>Run</strong> to preview</p>
-                  <p className="text-xs mt-1 opacity-60">Code output will appear here</p>
-                </div>
+        {layout === "ide" ? (
+          <CloudIDE files={files} />
+        ) : (
+          <>
+            {(layout === "code" || layout === "split") && (
+              <div className={cn("overflow-auto", layout === "split" ? "w-1/2 border-r border-border/50" : "w-full")}>
+                <SyntaxHighlighter
+                  language={activeFile.language}
+                  style={oneDark}
+                  showLineNumbers
+                  customStyle={{ margin: 0, borderRadius: 0, minHeight: "100%", fontSize: "0.8rem", background: "transparent" }}
+                >
+                  {activeFile.content}
+                </SyntaxHighlighter>
               </div>
             )}
-          </div>
+
+            {(layout === "split" || layout === "preview") && (
+              <div className={cn("flex flex-col", layout === "split" ? "w-1/2" : "w-full")}>
+                {previewHtml ? (
+                  <iframe
+                    srcDoc={previewHtml}
+                    className="w-full h-full border-0"
+                    sandbox="allow-scripts allow-modals"
+                    title="Live Preview"
+                    style={{ background: "#fff" }}
+                  />
+                ) : (
+                  <div className="flex-1 flex items-center justify-center text-muted-foreground">
+                    <div className="text-center">
+                      <Monitor className="h-12 w-12 mx-auto mb-3 opacity-30" />
+                      <p className="text-sm font-medium">Click <strong>Run</strong> to preview</p>
+                      <p className="text-xs mt-1 opacity-60">Code output will appear here</p>
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
+          </>
         )}
       </div>
     </div>
+  );
+};
+
+/**
+ * Inline cloud IDE — multi-file editor + terminal + live preview, GitHub-Codespaces style.
+ * Auto-detects template from file extensions.
+ */
+const CloudIDE: React.FC<{ files: CodeFile[] }> = ({ files }) => {
+  const { template, sandFiles } = useMemo(() => {
+    const sandFiles: Record<string, string> = {};
+    files.forEach((f) => {
+      const path = "/" + f.name.replace(/^\/+/, "");
+      sandFiles[path] = f.content;
+    });
+    const exts = files.map((f) => f.language.toLowerCase()).join(",");
+    const tpl: any = exts.includes("tsx") || exts.includes("react")
+      ? "react-ts"
+      : exts.includes("jsx")
+      ? "react"
+      : exts.includes("vue")
+      ? "vue"
+      : exts.includes("html")
+      ? "static"
+      : exts.includes("ts")
+      ? "vanilla-ts"
+      : "vanilla";
+    return { template: tpl, sandFiles };
+  }, [files]);
+
+  return (
+    <SandpackProvider
+      template={template}
+      files={sandFiles}
+      theme="dark"
+      options={{ recompileMode: "delayed", recompileDelay: 500 }}
+      style={{ height: "100%", width: "100%" }}
+    >
+      <SandpackLayout style={{ height: "100%", width: "100%", border: "none", borderRadius: 0 }}>
+        <div className="hidden md:block w-44 border-r border-border">
+          <SandpackFileExplorer style={{ height: "100%" }} />
+        </div>
+        <div className="flex-1 min-w-0 flex flex-col lg:flex-row">
+          <div className="flex-1 min-h-[40vh] lg:min-h-0">
+            <SandpackCodeEditor showTabs showLineNumbers wrapContent style={{ height: "100%" }} />
+          </div>
+          <div className="flex-1 min-h-[40vh] lg:min-h-0 lg:border-l border-t lg:border-t-0 border-border flex flex-col">
+            <SandpackPreview style={{ flex: 1, minHeight: 0 }} showOpenInCodeSandbox={false} showRefreshButton />
+            <div className="h-32 border-t border-border">
+              <SandpackConsole style={{ height: "100%" }} />
+            </div>
+          </div>
+        </div>
+      </SandpackLayout>
+    </SandpackProvider>
   );
 };
 
