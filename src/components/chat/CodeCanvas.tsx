@@ -190,6 +190,9 @@ const CodeCanvas: React.FC<Props> = ({ content, onClose, onAutoDebug, onRewrite 
             <button onClick={() => setLayout("preview")} className={cn("p-1 rounded text-[10px]", layout === "preview" ? "bg-primary/20 text-primary" : "text-muted-foreground")} title="Preview only">
               <Monitor className="h-3 w-3" />
             </button>
+            <button onClick={() => setLayout("ide")} className={cn("p-1 rounded text-[10px]", layout === "ide" ? "bg-primary/20 text-primary" : "text-muted-foreground")} title="Cloud IDE (multi-file + terminal)">
+              <TermIcon className="h-3 w-3" />
+            </button>
           </div>
           <Button variant="ghost" size="icon" onClick={() => setIsFullscreen(!isFullscreen)} className="h-7 w-7">
             {isFullscreen ? <Minimize2 className="h-3.5 w-3.5" /> : <Maximize2 className="h-3.5 w-3.5" />}
