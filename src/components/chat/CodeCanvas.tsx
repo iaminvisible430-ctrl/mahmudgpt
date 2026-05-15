@@ -144,28 +144,19 @@ const CodeCanvas: React.FC<Props> = ({ content, onClose, onAutoDebug, onRewrite 
           <Button variant="ghost" size="sm" onClick={handleRun} className="h-7 text-xs gap-1 text-green-400 hover:text-green-300 hover:bg-green-500/10">
             <Play className="h-3 w-3" /> Run
           </Button>
-          {onOpenInCodespace && (
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={() => {
-                const fileMap: Record<string, string> = {};
-                files.forEach((f) => { fileMap["/" + f.name.replace(/^\/+/, "")] = f.content; });
-                const lower = files.map(f => f.language.toLowerCase()).join(",");
-                const tmpl = lower.includes("jsx") || lower.includes("tsx") || lower.includes("react")
-                  ? "react"
-                  : lower.includes("vue") ? "vue"
-                  : lower.includes("html") ? "static"
-                  : lower.includes("ts") ? "vanilla-ts"
-                  : "vanilla";
-                onOpenInCodespace(fileMap, tmpl);
-              }}
-              className="h-7 text-xs gap-1 text-blue-400 hover:text-blue-300 hover:bg-blue-500/10"
-              title="Open in cloud Codespace"
-            >
-              <Cloud className="h-3 w-3" />
-            </Button>
-          )}
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={() => setLayout(layout === "ide" ? "split" : "ide")}
+            className={cn(
+              "h-7 text-xs gap-1 hover:bg-blue-500/10",
+              layout === "ide" ? "text-blue-300 bg-blue-500/10" : "text-blue-400 hover:text-blue-300"
+            )}
+            title="Cloud IDE (multi-file editor + terminal + preview)"
+          >
+            <Cloud className="h-3 w-3" />
+            <span className="hidden sm:inline">IDE</span>
+          </Button>
           {onRewrite && (
             <Button
               variant="ghost"
