@@ -516,10 +516,16 @@ const ModernChat: React.FC = () => {
           </div>
 
           {/* Active mode badge */}
-          <div className="flex items-center gap-1 px-2 py-1 rounded-full glass-panel text-[9px] font-medium text-muted-foreground">
-            <span>{MODE_OPTIONS.find(m => m.id === activeMode)?.icon || "🧠"}</span>
-            <span className="hidden sm:inline">{MODE_OPTIONS.find(m => m.id === activeMode)?.label || "Think"}</span>
-          </div>
+          {(() => {
+            const cur = MODE_OPTIONS.find(m => m.id === activeMode) || MODE_OPTIONS[0];
+            const Icon = cur.Icon;
+            return (
+              <div className="flex items-center gap-1.5 px-2 py-1 rounded-full glass-panel text-[9px] font-medium text-muted-foreground">
+                <Icon className="h-3 w-3" />
+                <span className="hidden sm:inline">{cur.label}</span>
+              </div>
+            );
+          })()}
 
           {/* Usage progress bar */}
           {!usage.isPro && (
