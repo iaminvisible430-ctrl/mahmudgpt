@@ -1,9 +1,17 @@
 import React, { useState, useMemo } from "react";
-import { X, Play, Copy, Check, Bug, FileCode, Maximize2, Minimize2, Download, SplitSquareHorizontal, Monitor, Cloud, Wand2 } from "lucide-react";
+import { X, Play, Copy, Check, Bug, FileCode, Maximize2, Minimize2, Download, SplitSquareHorizontal, Monitor, Cloud, Wand2, GitCompare, Terminal as TermIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Prism as SyntaxHighlighter } from "react-syntax-highlighter";
 import { oneDark } from "react-syntax-highlighter/dist/esm/styles/prism";
 import { cn } from "@/lib/utils";
+import {
+  SandpackProvider,
+  SandpackLayout,
+  SandpackCodeEditor,
+  SandpackPreview,
+  SandpackConsole,
+  SandpackFileExplorer,
+} from "@codesandbox/sandpack-react";
 
 interface CodeFile {
   name: string;
@@ -19,13 +27,13 @@ interface Props {
   onRewrite?: (instruction: string, code: string) => void;
 }
 
-const CodeCanvas: React.FC<Props> = ({ content, onClose, onAutoDebug, onOpenInCodespace, onRewrite }) => {
+const CodeCanvas: React.FC<Props> = ({ content, onClose, onAutoDebug, onRewrite }) => {
   const [activeTab, setActiveTab] = useState(0);
   const [copied, setCopied] = useState(false);
   const [previewHtml, setPreviewHtml] = useState<string | null>(null);
   const [consoleOutput, setConsoleOutput] = useState<string[]>([]);
   const [isFullscreen, setIsFullscreen] = useState(true);
-  const [layout, setLayout] = useState<"code" | "split" | "preview">("split");
+  const [layout, setLayout] = useState<"code" | "split" | "preview" | "ide">("split");
 
   const files: CodeFile[] = useMemo(() => {
     const codeBlocks: CodeFile[] = [];
@@ -136,28 +144,19 @@ const CodeCanvas: React.FC<Props> = ({ content, onClose, onAutoDebug, onOpenInCo
           <Button variant="ghost" size="sm" onClick={handleRun} className="h-7 text-xs gap-1 text-green-400 hover:text-green-300 hover:bg-green-500/10">
             <Play className="h-3 w-3" /> Run
           </Button>
-          {onOpenInCodespace && (
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={() => {
-                const fileMap: Record<string, string> = {};
-                files.forEach((f) => { fileMap["/" + f.name.replace(/^\/+/, "")] = f.content; });
-                const lower = files.map(f => f.language.toLowerCase()).join(",");
-                const tmpl = lower.includes("jsx") || lower.includes("tsx") || lower.includes("react")
-                  ? "react"
-                  : lower.includes("vue") ? "vue"
-                  : lower.includes("html") ? "static"
-                  : lower.includes("ts") ? "vanilla-ts"
-                  : "vanilla";
-                onOpenInCodespace(fileMap, tmpl);
-              }}
-              className="h-7 text-xs gap-1 text-blue-400 hover:text-blue-300 hover:bg-blue-500/10"
-              title="Open in cloud Codespace"
-            >
-              <Cloud className="h-3 w-3" />
-            </Button>
-          )}
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={() => setLayout(layout === "ide" ? "split" : "ide")}
+            className={cn(
+              "h-7 text-xs gap-1 hover:bg-blue-500/10",
+              layout === "ide" ? "text-blue-300 bg-blue-500/10" : "text-blue-400 hover:text-blue-300"
+            )}
+            title="Cloud IDE (multi-file editor + terminal + preview)"
+          >
+            <Cloud className="h-3 w-3" />
+            <span className="hidden sm:inline">IDE</span>
+          </Button>
           {onRewrite && (
             <Button
               variant="ghost"
@@ -191,6 +190,9 @@ const CodeCanvas: React.FC<Props> = ({ content, onClose, onAutoDebug, onOpenInCo
             <button onClick={() => setLayout("preview")} className={cn("p-1 rounded text-[10px]", layout === "preview" ? "bg-primary/20 text-primary" : "text-muted-foreground")} title="Preview only">
               <Monitor className="h-3 w-3" />
             </button>
+            <button onClick={() => setLayout("ide")} className={cn("p-1 rounded text-[10px]", layout === "ide" ? "bg-primary/20 text-primary" : "text-muted-foreground")} title="Cloud IDE (multi-file + terminal)">
+              <TermIcon className="h-3 w-3" />
+            </button>
           </div>
           <Button variant="ghost" size="icon" onClick={() => setIsFullscreen(!isFullscreen)} className="h-7 w-7">
             {isFullscreen ? <Minimize2 className="h-3.5 w-3.5" /> : <Maximize2 className="h-3.5 w-3.5" />}
@@ -217,46 +219,104 @@ const CodeCanvas: React.FC<Props> = ({ content, onClose, onAutoDebug, onOpenInCo
         ))}
       </div>
 
-      {/* Main content: Code + Preview side by side */}
+      {/* Main content */}
       <div className="flex-1 flex overflow-hidden">
-        {/* Code panel */}
-        {(layout === "code" || layout === "split") && (
-          <div className={cn("overflow-auto", layout === "split" ? "w-1/2 border-r border-border/50" : "w-full")}>
-            <SyntaxHighlighter
-              language={activeFile.language}
-              style={oneDark}
-              showLineNumbers
-              customStyle={{ margin: 0, borderRadius: 0, minHeight: "100%", fontSize: "0.8rem", background: "transparent" }}
-            >
-              {activeFile.content}
-            </SyntaxHighlighter>
-          </div>
-        )}
-
-        {/* Preview panel - large, side by side */}
-        {(layout === "split" || layout === "preview") && (
-          <div className={cn("flex flex-col", layout === "split" ? "w-1/2" : "w-full")}>
-            {previewHtml ? (
-              <iframe
-                srcDoc={previewHtml}
-                className="w-full h-full border-0"
-                sandbox="allow-scripts allow-modals"
-                title="Live Preview"
-                style={{ background: "#fff" }}
-              />
-            ) : (
-              <div className="flex-1 flex items-center justify-center text-muted-foreground">
-                <div className="text-center">
-                  <Monitor className="h-12 w-12 mx-auto mb-3 opacity-30" />
-                  <p className="text-sm font-medium">Click <strong>Run</strong> to preview</p>
-                  <p className="text-xs mt-1 opacity-60">Code output will appear here</p>
-                </div>
+        {layout === "ide" ? (
+          <CloudIDE files={files} />
+        ) : (
+          <>
+            {(layout === "code" || layout === "split") && (
+              <div className={cn("overflow-auto", layout === "split" ? "w-1/2 border-r border-border/50" : "w-full")}>
+                <SyntaxHighlighter
+                  language={activeFile.language}
+                  style={oneDark}
+                  showLineNumbers
+                  customStyle={{ margin: 0, borderRadius: 0, minHeight: "100%", fontSize: "0.8rem", background: "transparent" }}
+                >
+                  {activeFile.content}
+                </SyntaxHighlighter>
               </div>
             )}
-          </div>
+
+            {(layout === "split" || layout === "preview") && (
+              <div className={cn("flex flex-col", layout === "split" ? "w-1/2" : "w-full")}>
+                {previewHtml ? (
+                  <iframe
+                    srcDoc={previewHtml}
+                    className="w-full h-full border-0"
+                    sandbox="allow-scripts allow-modals"
+                    title="Live Preview"
+                    style={{ background: "#fff" }}
+                  />
+                ) : (
+                  <div className="flex-1 flex items-center justify-center text-muted-foreground">
+                    <div className="text-center">
+                      <Monitor className="h-12 w-12 mx-auto mb-3 opacity-30" />
+                      <p className="text-sm font-medium">Click <strong>Run</strong> to preview</p>
+                      <p className="text-xs mt-1 opacity-60">Code output will appear here</p>
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
+          </>
         )}
       </div>
     </div>
+  );
+};
+
+/**
+ * Inline cloud IDE — multi-file editor + terminal + live preview, GitHub-Codespaces style.
+ * Auto-detects template from file extensions.
+ */
+const CloudIDE: React.FC<{ files: CodeFile[] }> = ({ files }) => {
+  const { template, sandFiles } = useMemo(() => {
+    const sandFiles: Record<string, string> = {};
+    files.forEach((f) => {
+      const path = "/" + f.name.replace(/^\/+/, "");
+      sandFiles[path] = f.content;
+    });
+    const exts = files.map((f) => f.language.toLowerCase()).join(",");
+    const tpl: any = exts.includes("tsx") || exts.includes("react")
+      ? "react-ts"
+      : exts.includes("jsx")
+      ? "react"
+      : exts.includes("vue")
+      ? "vue"
+      : exts.includes("html")
+      ? "static"
+      : exts.includes("ts")
+      ? "vanilla-ts"
+      : "vanilla";
+    return { template: tpl, sandFiles };
+  }, [files]);
+
+  return (
+    <SandpackProvider
+      template={template}
+      files={sandFiles}
+      theme="dark"
+      options={{ recompileMode: "delayed", recompileDelay: 500 }}
+      style={{ height: "100%", width: "100%" }}
+    >
+      <SandpackLayout style={{ height: "100%", width: "100%", border: "none", borderRadius: 0 }}>
+        <div className="hidden md:block w-44 border-r border-border">
+          <SandpackFileExplorer style={{ height: "100%" }} />
+        </div>
+        <div className="flex-1 min-w-0 flex flex-col lg:flex-row">
+          <div className="flex-1 min-h-[40vh] lg:min-h-0">
+            <SandpackCodeEditor showTabs showLineNumbers wrapContent style={{ height: "100%" }} />
+          </div>
+          <div className="flex-1 min-h-[40vh] lg:min-h-0 lg:border-l border-t lg:border-t-0 border-border flex flex-col">
+            <SandpackPreview style={{ flex: 1, minHeight: 0 }} showOpenInCodeSandbox={false} showRefreshButton />
+            <div className="h-32 border-t border-border">
+              <SandpackConsole style={{ height: "100%" }} />
+            </div>
+          </div>
+        </div>
+      </SandpackLayout>
+    </SandpackProvider>
   );
 };
 

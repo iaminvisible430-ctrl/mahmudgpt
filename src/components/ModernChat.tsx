@@ -44,27 +44,43 @@ const MODE_COLORS: Record<string, string> = {
   live: "cyan",
 };
 
+import {
+  Brain, GraduationCap, PenLine, Image as ImageLucide, Code, BarChart3, Calculator,
+  Briefcase, Palette, Atom, Heart, FileSearch as FileSearchIcon, Wand2, GitCompare,
+  Languages, Layers, Workflow,
+} from "lucide-react";
+
 const HERO_SUGGESTIONS = [
-  { text: "Solve this homework: Find the derivative of f(x) = 3x³ + 2x² - 5x + 1", emoji: "📝", label: "Study" },
-  { text: "Summarize and enhance this text for clarity and readability", emoji: "✨", label: "Text Tools" },
-  { text: "Write a Python web scraper with error handling", emoji: "🕷️", label: "Code" },
-  { text: "Explain quantum computing simply with analogies", emoji: "⚛️", label: "Learn" },
-  { text: "Create a business plan for an AI startup", emoji: "💼", label: "Business" },
-  { text: "@Image A cyberpunk city at sunset with neon reflections", emoji: "🎨", label: "Create" },
+  { text: "Architect a production-grade microservice in Node + Postgres with auth, rate limiting, and CI", Icon: Workflow, label: "Architect" },
+  { text: "Refactor my React component for performance — memoization, code-split, accessibility audit", Icon: Code, label: "Refactor" },
+  { text: "Draft an investor-ready pitch deck outline for a B2B AI infrastructure startup", Icon: Briefcase, label: "Pitch" },
+  { text: "Translate this technical doc to native-level Japanese, preserve markdown structure", Icon: Languages, label: "Translate" },
+  { text: "@Image Cinematic 4K poster — neon Tokyo alley, rain, anamorphic lens, volumetric light", Icon: ImageLucide, label: "Visual" },
+  { text: "Design a reasoning chain to solve this optimization problem step-by-step with proofs", Icon: Brain, label: "Reason" },
 ];
 
 const MODE_OPTIONS = [
-  { id: "assistant", icon: "🧠", label: "Think" },
-  { id: "study", icon: "📚", label: "Study" },
-  { id: "text-tools", icon: "✍️", label: "Text" },
-  { id: "image", icon: "🖼", label: "Image" },
-  { id: "codex", icon: "💻", label: "Code" },
-  { id: "research", icon: "📊", label: "Research" },
-  { id: "math", icon: "🧮", label: "Math" },
-  { id: "business", icon: "💼", label: "Business" },
-  { id: "creative", icon: "🎨", label: "Creative" },
-  { id: "meta", icon: "🔮", label: "Meta AI" },
-  { id: "health", icon: "❤️", label: "Health" },
+  { id: "assistant", Icon: Brain, label: "Think" },
+  { id: "study", Icon: GraduationCap, label: "Study" },
+  { id: "text-tools", Icon: PenLine, label: "Text" },
+  { id: "image", Icon: ImageLucide, label: "Image" },
+  { id: "codex", Icon: Code, label: "Code" },
+  { id: "research", Icon: BarChart3, label: "Research" },
+  { id: "math", Icon: Calculator, label: "Math" },
+  { id: "business", Icon: Briefcase, label: "Business" },
+  { id: "creative", Icon: Palette, label: "Creative" },
+  { id: "meta", Icon: Atom, label: "Meta AI" },
+  { id: "health", Icon: Heart, label: "Health" },
+];
+
+// Slash command power-features
+const SLASH_COMMANDS = [
+  { cmd: "/explain", label: "Explain", desc: "Explain selected concept in depth", Icon: Brain },
+  { cmd: "/improve", label: "Improve", desc: "Polish writing — grammar, clarity, tone", Icon: Wand2 },
+  { cmd: "/refactor", label: "Refactor", desc: "Refactor code for performance & clarity", Icon: Code },
+  { cmd: "/diff", label: "Compare", desc: "Side-by-side diff of two code versions", Icon: GitCompare },
+  { cmd: "/translate", label: "Translate", desc: "Translate while preserving formatting", Icon: Languages },
+  { cmd: "/blueprint", label: "Blueprint", desc: "Multi-file project scaffold + architecture", Icon: Layers },
 ];
 
 const ModernChat: React.FC = () => {
@@ -169,11 +185,23 @@ const ModernChat: React.FC = () => {
     localStorage.setItem("mahmudgpt-settings", JSON.stringify(s));
   };
 
-  const scrollToBottom = useCallback(() => {
-    messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
+  const scrollToBottom = useCallback((force = false) => {
+    const el = scrollContainerRef.current;
+    if (!el) return;
+    const nearBottom = el.scrollHeight - el.scrollTop - el.clientHeight < 160;
+    if (force || nearBottom) {
+      el.scrollTo({ top: el.scrollHeight, behavior: force ? "smooth" : "auto" });
+    }
   }, []);
 
-  useEffect(() => { scrollToBottom(); }, [chat.messages, scrollToBottom]);
+  // Only auto-scroll when message COUNT changes (new message), not on every streaming chunk.
+  const lastCountRef = useRef(0);
+  useEffect(() => {
+    if (chat.messages.length !== lastCountRef.current) {
+      lastCountRef.current = chat.messages.length;
+      scrollToBottom(false);
+    }
+  }, [chat.messages.length, scrollToBottom]);
 
   // Artifact dispatcher — extract renderable artifacts from all assistant messages
   const artifacts: Artifact[] = React.useMemo(() => {
@@ -488,10 +516,16 @@ const ModernChat: React.FC = () => {
           </div>
 
           {/* Active mode badge */}
-          <div className="flex items-center gap-1 px-2 py-1 rounded-full glass-panel text-[9px] font-medium text-muted-foreground">
-            <span>{MODE_OPTIONS.find(m => m.id === activeMode)?.icon || "🧠"}</span>
-            <span className="hidden sm:inline">{MODE_OPTIONS.find(m => m.id === activeMode)?.label || "Think"}</span>
-          </div>
+          {(() => {
+            const cur = MODE_OPTIONS.find(m => m.id === activeMode) || MODE_OPTIONS[0];
+            const Icon = cur.Icon;
+            return (
+              <div className="flex items-center gap-1.5 px-2 py-1 rounded-full glass-panel text-[9px] font-medium text-muted-foreground">
+                <Icon className="h-3 w-3" />
+                <span className="hidden sm:inline">{cur.label}</span>
+              </div>
+            );
+          })()}
 
           {/* Usage progress bar */}
           {!usage.isPro && (
@@ -528,12 +562,11 @@ const ModernChat: React.FC = () => {
                 <Phone className="h-3.5 w-3.5" />
               </Button>
             )}
-            <Button variant="ghost" size="icon" className="h-8 w-8 rounded-xl hover:bg-accent/30" onClick={() => setCodespaceOpen(true)} title="Codespace">
-              <Code2 className="h-3.5 w-3.5" />
-            </Button>
-            <Button variant="ghost" size="icon" className="h-8 w-8 rounded-xl hover:bg-accent/30" onClick={() => setAirApiOpen(true)} title="AirAPI">
-              <Zap className="h-3.5 w-3.5" />
-            </Button>
+            {!isMobile && (
+              <Button variant="ghost" size="icon" className="h-8 w-8 rounded-xl hover:bg-accent/30" onClick={() => setAirApiOpen(true)} title="AirAPI">
+                <Zap className="h-3.5 w-3.5" />
+              </Button>
+            )}
             <Button variant="ghost" size="icon" className="h-8 w-8 rounded-xl hover:bg-accent/30" onClick={() => setSettingsOpen(true)}>
               <Settings2 className="h-3.5 w-3.5" />
             </Button>
@@ -580,24 +613,46 @@ const ModernChat: React.FC = () => {
                 </div>
               </div>
 
-              <div>
-                <h2 className="text-3xl sm:text-4xl font-bold mb-2 font-['Space_Grotesk'] gradient-text">
-                  Hi {userName || "there"} 👋
+              <div className="space-y-2 max-w-xl">
+                <h2 className="text-3xl sm:text-5xl font-bold font-['Space_Grotesk'] gradient-text leading-tight">
+                  Global infrastructure for thought.
                 </h2>
-                <p className="text-xs sm:text-sm text-muted-foreground/60">What can I help you with today?</p>
+                <p className="text-xs sm:text-sm text-muted-foreground/60">
+                  Reason, code, design, research — at the speed of intuition.
+                </p>
+              </div>
+
+              {/* Slash command power-strip */}
+              <div className="flex flex-wrap justify-center gap-1.5 max-w-xl">
+                {SLASH_COMMANDS.map(({ cmd, label, Icon }) => (
+                  <button
+                    key={cmd}
+                    onClick={() => { setInput(cmd + " "); textareaRef.current?.focus(); }}
+                    className="flex items-center gap-1.5 px-2.5 py-1 rounded-full border border-border/15 glass-panel text-[10px] hover:border-primary/40 hover:text-primary transition"
+                  >
+                    <Icon className="h-3 w-3" />
+                    <span className="font-mono">{cmd}</span>
+                    <span className="text-muted-foreground/50 hidden sm:inline">· {label}</span>
+                  </button>
+                ))}
               </div>
 
               {/* Suggestion Grid */}
-              <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5 max-w-lg w-full">
-                {HERO_SUGGESTIONS.map((s) => (
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5 max-w-3xl w-full">
+                {HERO_SUGGESTIONS.map(({ text, Icon, label }) => (
                   <button
-                    key={s.text}
-                    onClick={() => setInput(s.text)}
-                    className="suggestion-card text-left p-3.5 rounded-2xl border border-border/10 glass-panel group"
+                    key={text}
+                    onClick={() => setInput(text)}
+                    className="suggestion-card text-left p-4 rounded-2xl border border-border/10 glass-panel group relative overflow-hidden"
                   >
-                    <span className="text-lg block mb-1.5 group-hover:scale-110 transition-transform inline-block">{s.emoji}</span>
-                    <span className="block text-[10px] font-semibold text-primary/60 mb-0.5 uppercase tracking-wider">{s.label}</span>
-                    <span className="block text-[11px] leading-tight text-muted-foreground/70 group-hover:text-foreground transition-colors">{s.text}</span>
+                    <div className="absolute inset-0 bg-gradient-to-br from-primary/0 via-primary/0 to-primary/0 group-hover:from-primary/10 group-hover:via-transparent group-hover:to-fuchsia-500/10 transition-all duration-500" />
+                    <div className="relative">
+                      <div className="h-7 w-7 rounded-lg bg-gradient-to-br from-primary/20 to-fuchsia-500/10 flex items-center justify-center mb-2 group-hover:scale-110 transition-transform">
+                        <Icon className="h-3.5 w-3.5 text-primary" />
+                      </div>
+                      <span className="block text-[10px] font-semibold text-primary/70 mb-1 uppercase tracking-widest">{label}</span>
+                      <span className="block text-[11px] leading-snug text-muted-foreground/80 group-hover:text-foreground transition-colors line-clamp-3">{text}</span>
+                    </div>
                   </button>
                 ))}
               </div>
@@ -650,7 +705,7 @@ const ModernChat: React.FC = () => {
 
         {showScrollBtn && (
           <div className="absolute bottom-32 left-1/2 -translate-x-1/2 z-10">
-            <Button variant="secondary" size="icon" className="rounded-full shadow-xl h-9 w-9 glass-panel border border-border/20" onClick={scrollToBottom}>
+            <Button variant="secondary" size="icon" className="rounded-full shadow-xl h-9 w-9 glass-panel border border-border/20" onClick={() => scrollToBottom(true)}>
               <ArrowDown className="h-4 w-4" />
             </Button>
           </div>
@@ -707,21 +762,24 @@ const ModernChat: React.FC = () => {
                   <div className="absolute bottom-12 left-0 glass-panel-strong rounded-2xl p-2 min-w-[200px] animate-scale-in shadow-2xl z-50">
                     <p className="text-[9px] font-semibold text-muted-foreground/50 uppercase tracking-wider px-2 mb-1.5">Mode</p>
                     <div className="grid grid-cols-2 gap-1">
-                      {MODE_OPTIONS.map(m => (
-                        <button
-                          key={m.id}
-                          onClick={() => { setActiveMode(m.id as AiMode); setShowModePanel(false); }}
-                          className={cn(
-                            "flex items-center gap-2 px-2.5 py-2 rounded-xl text-xs transition-all",
-                            activeMode === m.id
-                              ? "bg-primary/15 text-primary font-semibold"
-                              : "hover:bg-accent/50 text-muted-foreground"
-                          )}
-                        >
-                          <span>{m.icon}</span>
-                          <span>{m.label}</span>
-                        </button>
-                      ))}
+                      {MODE_OPTIONS.map(m => {
+                        const Icon = m.Icon;
+                        return (
+                          <button
+                            key={m.id}
+                            onClick={() => { setActiveMode(m.id as AiMode); setShowModePanel(false); }}
+                            className={cn(
+                              "flex items-center gap-2 px-2.5 py-2 rounded-xl text-xs transition-all",
+                              activeMode === m.id
+                                ? "bg-primary/15 text-primary font-semibold"
+                                : "hover:bg-accent/50 text-muted-foreground"
+                            )}
+                          >
+                            <Icon className="h-3.5 w-3.5" />
+                            <span>{m.label}</span>
+                          </button>
+                        );
+                      })}
                     </div>
                   </div>
                 )}
