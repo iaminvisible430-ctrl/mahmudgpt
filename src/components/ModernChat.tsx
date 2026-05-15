@@ -169,11 +169,23 @@ const ModernChat: React.FC = () => {
     localStorage.setItem("mahmudgpt-settings", JSON.stringify(s));
   };
 
-  const scrollToBottom = useCallback(() => {
-    messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
+  const scrollToBottom = useCallback((force = false) => {
+    const el = scrollContainerRef.current;
+    if (!el) return;
+    const nearBottom = el.scrollHeight - el.scrollTop - el.clientHeight < 160;
+    if (force || nearBottom) {
+      el.scrollTo({ top: el.scrollHeight, behavior: force ? "smooth" : "auto" });
+    }
   }, []);
 
-  useEffect(() => { scrollToBottom(); }, [chat.messages, scrollToBottom]);
+  // Only auto-scroll when message COUNT changes (new message), not on every streaming chunk.
+  const lastCountRef = useRef(0);
+  useEffect(() => {
+    if (chat.messages.length !== lastCountRef.current) {
+      lastCountRef.current = chat.messages.length;
+      scrollToBottom(false);
+    }
+  }, [chat.messages.length, scrollToBottom]);
 
   // Artifact dispatcher — extract renderable artifacts from all assistant messages
   const artifacts: Artifact[] = React.useMemo(() => {
