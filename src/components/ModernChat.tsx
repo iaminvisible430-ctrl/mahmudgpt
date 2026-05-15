@@ -763,21 +763,24 @@ const ModernChat: React.FC = () => {
                   <div className="absolute bottom-12 left-0 glass-panel-strong rounded-2xl p-2 min-w-[200px] animate-scale-in shadow-2xl z-50">
                     <p className="text-[9px] font-semibold text-muted-foreground/50 uppercase tracking-wider px-2 mb-1.5">Mode</p>
                     <div className="grid grid-cols-2 gap-1">
-                      {MODE_OPTIONS.map(m => (
-                        <button
-                          key={m.id}
-                          onClick={() => { setActiveMode(m.id as AiMode); setShowModePanel(false); }}
-                          className={cn(
-                            "flex items-center gap-2 px-2.5 py-2 rounded-xl text-xs transition-all",
-                            activeMode === m.id
-                              ? "bg-primary/15 text-primary font-semibold"
-                              : "hover:bg-accent/50 text-muted-foreground"
-                          )}
-                        >
-                          <span>{m.icon}</span>
-                          <span>{m.label}</span>
-                        </button>
-                      ))}
+                      {MODE_OPTIONS.map(m => {
+                        const Icon = m.Icon;
+                        return (
+                          <button
+                            key={m.id}
+                            onClick={() => { setActiveMode(m.id as AiMode); setShowModePanel(false); }}
+                            className={cn(
+                              "flex items-center gap-2 px-2.5 py-2 rounded-xl text-xs transition-all",
+                              activeMode === m.id
+                                ? "bg-primary/15 text-primary font-semibold"
+                                : "hover:bg-accent/50 text-muted-foreground"
+                            )}
+                          >
+                            <Icon className="h-3.5 w-3.5" />
+                            <span>{m.label}</span>
+                          </button>
+                        );
+                      })}
                     </div>
                   </div>
                 )}
