@@ -33,7 +33,7 @@ const CodeCanvas: React.FC<Props> = ({ content, onClose, onAutoDebug, onRewrite 
   const [previewHtml, setPreviewHtml] = useState<string | null>(null);
   const [consoleOutput, setConsoleOutput] = useState<string[]>([]);
   const [isFullscreen, setIsFullscreen] = useState(true);
-  const [layout, setLayout] = useState<"code" | "split" | "preview">("split");
+  const [layout, setLayout] = useState<"code" | "split" | "preview" | "ide">("split");
 
   const files: CodeFile[] = useMemo(() => {
     const codeBlocks: CodeFile[] = [];
