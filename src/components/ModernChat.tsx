@@ -662,7 +662,7 @@ const ModernChat: React.FC = () => {
 
         {showScrollBtn && (
           <div className="absolute bottom-32 left-1/2 -translate-x-1/2 z-10">
-            <Button variant="secondary" size="icon" className="rounded-full shadow-xl h-9 w-9 glass-panel border border-border/20" onClick={scrollToBottom}>
+            <Button variant="secondary" size="icon" className="rounded-full shadow-xl h-9 w-9 glass-panel border border-border/20" onClick={() => scrollToBottom(true)}>
               <ArrowDown className="h-4 w-4" />
             </Button>
           </div>
