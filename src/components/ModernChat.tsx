@@ -44,27 +44,43 @@ const MODE_COLORS: Record<string, string> = {
   live: "cyan",
 };
 
+import {
+  Brain, GraduationCap, PenLine, Image as ImageLucide, Code, BarChart3, Calculator,
+  Briefcase, Palette, Atom, Heart, FileSearch as FileSearchIcon, Wand2, GitCompare,
+  Languages, Layers, Workflow,
+} from "lucide-react";
+
 const HERO_SUGGESTIONS = [
-  { text: "Solve this homework: Find the derivative of f(x) = 3x³ + 2x² - 5x + 1", emoji: "📝", label: "Study" },
-  { text: "Summarize and enhance this text for clarity and readability", emoji: "✨", label: "Text Tools" },
-  { text: "Write a Python web scraper with error handling", emoji: "🕷️", label: "Code" },
-  { text: "Explain quantum computing simply with analogies", emoji: "⚛️", label: "Learn" },
-  { text: "Create a business plan for an AI startup", emoji: "💼", label: "Business" },
-  { text: "@Image A cyberpunk city at sunset with neon reflections", emoji: "🎨", label: "Create" },
+  { text: "Architect a production-grade microservice in Node + Postgres with auth, rate limiting, and CI", Icon: Workflow, label: "Architect" },
+  { text: "Refactor my React component for performance — memoization, code-split, accessibility audit", Icon: Code, label: "Refactor" },
+  { text: "Draft an investor-ready pitch deck outline for a B2B AI infrastructure startup", Icon: Briefcase, label: "Pitch" },
+  { text: "Translate this technical doc to native-level Japanese, preserve markdown structure", Icon: Languages, label: "Translate" },
+  { text: "@Image Cinematic 4K poster — neon Tokyo alley, rain, anamorphic lens, volumetric light", Icon: ImageLucide, label: "Visual" },
+  { text: "Design a reasoning chain to solve this optimization problem step-by-step with proofs", Icon: Brain, label: "Reason" },
 ];
 
 const MODE_OPTIONS = [
-  { id: "assistant", icon: "🧠", label: "Think" },
-  { id: "study", icon: "📚", label: "Study" },
-  { id: "text-tools", icon: "✍️", label: "Text" },
-  { id: "image", icon: "🖼", label: "Image" },
-  { id: "codex", icon: "💻", label: "Code" },
-  { id: "research", icon: "📊", label: "Research" },
-  { id: "math", icon: "🧮", label: "Math" },
-  { id: "business", icon: "💼", label: "Business" },
-  { id: "creative", icon: "🎨", label: "Creative" },
-  { id: "meta", icon: "🔮", label: "Meta AI" },
-  { id: "health", icon: "❤️", label: "Health" },
+  { id: "assistant", Icon: Brain, label: "Think" },
+  { id: "study", Icon: GraduationCap, label: "Study" },
+  { id: "text-tools", Icon: PenLine, label: "Text" },
+  { id: "image", Icon: ImageLucide, label: "Image" },
+  { id: "codex", Icon: Code, label: "Code" },
+  { id: "research", Icon: BarChart3, label: "Research" },
+  { id: "math", Icon: Calculator, label: "Math" },
+  { id: "business", Icon: Briefcase, label: "Business" },
+  { id: "creative", Icon: Palette, label: "Creative" },
+  { id: "meta", Icon: Atom, label: "Meta AI" },
+  { id: "health", Icon: Heart, label: "Health" },
+];
+
+// Slash command power-features
+const SLASH_COMMANDS = [
+  { cmd: "/explain", label: "Explain", desc: "Explain selected concept in depth", Icon: Brain },
+  { cmd: "/improve", label: "Improve", desc: "Polish writing — grammar, clarity, tone", Icon: Wand2 },
+  { cmd: "/refactor", label: "Refactor", desc: "Refactor code for performance & clarity", Icon: Code },
+  { cmd: "/diff", label: "Compare", desc: "Side-by-side diff of two code versions", Icon: GitCompare },
+  { cmd: "/translate", label: "Translate", desc: "Translate while preserving formatting", Icon: Languages },
+  { cmd: "/blueprint", label: "Blueprint", desc: "Multi-file project scaffold + architecture", Icon: Layers },
 ];
 
 const ModernChat: React.FC = () => {
