@@ -562,12 +562,11 @@ const ModernChat: React.FC = () => {
                 <Phone className="h-3.5 w-3.5" />
               </Button>
             )}
-            <Button variant="ghost" size="icon" className="h-8 w-8 rounded-xl hover:bg-accent/30" onClick={() => setCodespaceOpen(true)} title="Codespace">
-              <Code2 className="h-3.5 w-3.5" />
-            </Button>
-            <Button variant="ghost" size="icon" className="h-8 w-8 rounded-xl hover:bg-accent/30" onClick={() => setAirApiOpen(true)} title="AirAPI">
-              <Zap className="h-3.5 w-3.5" />
-            </Button>
+            {!isMobile && (
+              <Button variant="ghost" size="icon" className="h-8 w-8 rounded-xl hover:bg-accent/30" onClick={() => setAirApiOpen(true)} title="AirAPI">
+                <Zap className="h-3.5 w-3.5" />
+              </Button>
+            )}
             <Button variant="ghost" size="icon" className="h-8 w-8 rounded-xl hover:bg-accent/30" onClick={() => setSettingsOpen(true)}>
               <Settings2 className="h-3.5 w-3.5" />
             </Button>
