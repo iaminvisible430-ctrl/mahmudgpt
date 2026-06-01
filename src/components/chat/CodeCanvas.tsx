@@ -1,5 +1,5 @@
-import React, { useState, useMemo } from "react";
-import { X, Play, Copy, Check, Bug, FileCode, Maximize2, Minimize2, Download, SplitSquareHorizontal, Monitor, Cloud, Wand2, GitCompare, Terminal as TermIcon } from "lucide-react";
+import React, { useState, useMemo, useEffect } from "react";
+import { X, Play, Copy, Check, Bug, FileCode, Maximize2, Minimize2, Download, SplitSquareHorizontal, Monitor, Cloud, Wand2, Rocket, Terminal as TermIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Prism as SyntaxHighlighter } from "react-syntax-highlighter";
 import { oneDark } from "react-syntax-highlighter/dist/esm/styles/prism";
@@ -87,43 +87,88 @@ const CodeCanvas: React.FC<Props> = ({ content, onClose, onAutoDebug, onRewrite 
     return `<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">${css}</head><body>${js}</body></html>`;
   };
 
+  // Auto-detect: is this a full project (React/Vue/multi-file framework) → use Cloud IDE?
+  const projectKind = useMemo<"react" | "vue" | "html" | "js" | "ts" | "node" | "other">(() => {
+    const langs = files.map(f => f.language.toLowerCase());
+    const names = files.map(f => f.name.toLowerCase());
+    if (langs.includes("tsx") || langs.includes("jsx") || names.some(n => n.includes("app.tsx") || n.includes("app.jsx"))) return "react";
+    if (langs.includes("vue") || names.some(n => n.endsWith(".vue"))) return "vue";
+    if (langs.some(l => ["html","htm"].includes(l))) return "html";
+    if (names.some(n => n === "package.json" || n.includes("server.js") || n.includes("index.mjs"))) return "node";
+    if (langs.some(l => ["javascript","js"].includes(l))) return "js";
+    if (langs.some(l => ["typescript","ts"].includes(l))) return "ts";
+    return "other";
+  }, [files]);
+
   const handleRun = () => {
-    setConsoleOutput([]);
-    const lang = activeFile.language.toLowerCase();
-    if (["html", "htm"].includes(lang) || files.some(f => ["html", "htm"].includes(f.language.toLowerCase()))) {
+    setConsoleOutput([`▶ Detected: ${projectKind.toUpperCase()} project`]);
+    // Frameworks → spin up Cloud IDE, don't try to inline-eval
+    if (projectKind === "react" || projectKind === "vue" || projectKind === "node") {
+      setLayout("ide");
+      setConsoleOutput(prev => [...prev, `→ Launching Cloud IDE (${projectKind})…`]);
+      return;
+    }
+    // HTML present anywhere → render combined doc
+    if (projectKind === "html") {
       setPreviewHtml(buildCombinedHtml());
-      setConsoleOutput(prev => [...prev, "▶ Rendered HTML preview"]);
-    } else if (["javascript", "js", "typescript", "ts"].includes(lang)) {
+      setConsoleOutput(prev => [...prev, "✓ Rendered HTML + CSS + JS bundle"]);
+      if (layout === "code") setLayout("split");
+      return;
+    }
+    // Pure JS/TS → run in sandboxed function, capture console
+    if (projectKind === "js" || projectKind === "ts") {
+      const runFile = files.find(f => ["javascript","js","typescript","ts"].includes(f.language.toLowerCase())) || activeFile;
       try {
         const logs: string[] = [];
         const mockConsole = {
-          log: (...args: any[]) => logs.push(args.map(String).join(" ")),
-          error: (...args: any[]) => logs.push("ERROR: " + args.map(String).join(" ")),
-          warn: (...args: any[]) => logs.push("WARN: " + args.map(String).join(" ")),
-          info: (...args: any[]) => logs.push("INFO: " + args.map(String).join(" ")),
-          table: (data: any) => logs.push(JSON.stringify(data, null, 2)),
+          log: (...a: any[]) => logs.push(a.map(formatArg).join(" ")),
+          error: (...a: any[]) => logs.push("ERROR: " + a.map(formatArg).join(" ")),
+          warn: (...a: any[]) => logs.push("WARN: " + a.map(formatArg).join(" ")),
+          info: (...a: any[]) => logs.push("INFO: " + a.map(formatArg).join(" ")),
+          table: (d: any) => logs.push(JSON.stringify(d, null, 2)),
         };
-        const cleanCode = activeFile.content.replace(/import .+/g, "// import removed").replace(/export .+/g, "// export removed");
-        const fn = new Function("console", cleanCode);
-        fn(mockConsole);
-        setConsoleOutput(logs.length > 0 ? logs : ["✓ Code executed successfully (no output)"]);
-        // Wrap JS output in HTML for preview
-        const htmlOutput = `<!DOCTYPE html><html><head><meta charset="utf-8"><style>body{background:#0a0a0f;color:#e2e8f0;font-family:'JetBrains Mono',monospace;padding:20px;font-size:13px;line-height:1.6}pre{white-space:pre-wrap;word-break:break-word}.error{color:#f87171}.warn{color:#facc15}.success{color:#4ade80}</style></head><body><pre>${logs.map(l => {
-          if (l.startsWith("ERROR")) return `<span class="error">${l}</span>`;
-          if (l.startsWith("WARN")) return `<span class="warn">${l}</span>`;
-          if (l.startsWith("✓")) return `<span class="success">${l}</span>`;
-          return l;
-        }).join("\n") || '<span class="success">✓ Code executed successfully (no output)</span>'}</pre></body></html>`;
-        setPreviewHtml(htmlOutput);
+        const cleanCode = runFile.content
+          .replace(/^\s*import .+$/gm, "// import removed")
+          .replace(/^\s*export (default )?/gm, "");
+        new Function("console", cleanCode)(mockConsole);
+        const out = logs.length ? logs : ["✓ Executed (no output)"];
+        setConsoleOutput(prev => [...prev, ...out]);
+        setPreviewHtml(buildLogHtml(out));
       } catch (err: any) {
-        setConsoleOutput([`❌ Error: ${err.message}`]);
-        setPreviewHtml(`<!DOCTYPE html><html><head><meta charset="utf-8"><style>body{background:#0a0a0f;color:#f87171;font-family:'JetBrains Mono',monospace;padding:20px;font-size:14px}</style></head><body><pre>❌ Error: ${err.message}</pre></body></html>`);
+        setConsoleOutput(prev => [...prev, `❌ ${err.message}`]);
+        setPreviewHtml(buildLogHtml([`❌ ${err.message}`]));
       }
-    } else {
-      setConsoleOutput([`ℹ️ Preview not available for ${activeFile.language} files`]);
-      setPreviewHtml(`<!DOCTYPE html><html><head><meta charset="utf-8"><style>body{background:#0a0a0f;color:#94a3b8;font-family:system-ui;padding:40px;text-align:center}h2{color:#818cf8}</style></head><body><h2>Preview</h2><p>Preview not available for .${activeFile.language} files</p></body></html>`);
+      if (layout === "code") setLayout("split");
+      return;
     }
-    if (layout === "code") setLayout("split");
+    // Anything else: just say so
+    setConsoleOutput(prev => [...prev, `ℹ️ No runnable preview for .${activeFile.language}`]);
+    setLayout("code");
+  };
+
+  const formatArg = (a: any) => typeof a === "object" ? JSON.stringify(a) : String(a);
+  const buildLogHtml = (lines: string[]) =>
+    `<!DOCTYPE html><html><head><meta charset="utf-8"><style>body{background:#0a0a0f;color:#e2e8f0;font-family:'JetBrains Mono',ui-monospace,monospace;padding:20px;font-size:13px;line-height:1.6;margin:0}pre{white-space:pre-wrap;word-break:break-word;margin:0}.err{color:#f87171}.warn{color:#facc15}.ok{color:#4ade80}</style></head><body><pre>${
+      lines.map(l => l.startsWith("ERROR") ? `<span class="err">${l}</span>` : l.startsWith("WARN") ? `<span class="warn">${l}</span>` : l.startsWith("✓") ? `<span class="ok">${l}</span>` : l).join("\n")
+    }</pre></body></html>`;
+
+  // Auto-run on mount so the user never has to click for simple snippets
+  useEffect(() => {
+    const t = setTimeout(() => { if (!previewHtml) handleRun(); }, 250);
+    return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const handleDeploy = () => {
+    const html = projectKind === "html" || projectKind === "js" || projectKind === "ts"
+      ? (previewHtml || buildCombinedHtml())
+      : buildCombinedHtml();
+    const blob = new Blob([html], { type: "text/html" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url; a.download = "airnexus-deploy.html"; a.click();
+    URL.revokeObjectURL(url);
+    setConsoleOutput(prev => [...prev, "🚀 Bundle exported. Drop it on Vercel / Netlify / your domain."]);
   };
 
   const handleDebug = () => onAutoDebug?.(activeFile.content);
@@ -173,6 +218,10 @@ const CodeCanvas: React.FC<Props> = ({ content, onClose, onAutoDebug, onRewrite 
           )}
           <Button variant="ghost" size="sm" onClick={handleDebug} className="h-7 text-xs gap-1">
             <Bug className="h-3 w-3" />
+          </Button>
+          <Button variant="ghost" size="sm" onClick={handleDeploy} className="h-7 text-xs gap-1 text-amber-400 hover:text-amber-300 hover:bg-amber-500/10" title="Export deployable bundle">
+            <Rocket className="h-3 w-3" />
+            <span className="hidden sm:inline">Deploy</span>
           </Button>
           <Button variant="ghost" size="sm" onClick={handleCopy} className="h-7 text-xs gap-1">
             {copied ? <Check className="h-3 w-3" /> : <Copy className="h-3 w-3" />}
@@ -240,23 +289,47 @@ const CodeCanvas: React.FC<Props> = ({ content, onClose, onAutoDebug, onRewrite 
 
             {(layout === "split" || layout === "preview") && (
               <div className={cn("flex flex-col", layout === "split" ? "w-1/2" : "w-full")}>
-                {previewHtml ? (
-                  <iframe
-                    srcDoc={previewHtml}
-                    className="w-full h-full border-0"
-                    sandbox="allow-scripts allow-modals"
-                    title="Live Preview"
-                    style={{ background: "#fff" }}
-                  />
-                ) : (
-                  <div className="flex-1 flex items-center justify-center text-muted-foreground">
-                    <div className="text-center">
-                      <Monitor className="h-12 w-12 mx-auto mb-3 opacity-30" />
-                      <p className="text-sm font-medium">Click <strong>Run</strong> to preview</p>
-                      <p className="text-xs mt-1 opacity-60">Code output will appear here</p>
+                <div className="flex-1 min-h-0">
+                  {previewHtml ? (
+                    <iframe
+                      srcDoc={previewHtml}
+                      className="w-full h-full border-0"
+                      sandbox="allow-scripts allow-modals allow-forms"
+                      title="Live Preview"
+                      style={{ background: "#fff" }}
+                    />
+                  ) : (
+                    <div className="flex-1 flex items-center justify-center text-muted-foreground h-full">
+                      <div className="text-center">
+                        <Monitor className="h-12 w-12 mx-auto mb-3 opacity-30" />
+                        <p className="text-sm font-medium">Auto-previewing…</p>
+                        <p className="text-xs mt-1 opacity-60">Click <strong>Run</strong> to retry</p>
+                      </div>
                     </div>
+                  )}
+                </div>
+                {/* Built-in terminal */}
+                <div className="h-32 border-t border-border/50 bg-[#0a0a0f] text-[11px] font-mono overflow-auto">
+                  <div className="flex items-center gap-1.5 px-2 py-1 border-b border-border/40 text-muted-foreground bg-black/40 sticky top-0">
+                    <TermIcon className="h-3 w-3" />
+                    <span>terminal</span>
+                    <button onClick={() => setConsoleOutput([])} className="ml-auto text-[10px] hover:text-foreground">clear</button>
                   </div>
-                )}
+                  <div className="p-2 space-y-0.5">
+                    {consoleOutput.length === 0 ? (
+                      <div className="text-muted-foreground/50">$ idle</div>
+                    ) : consoleOutput.map((l, i) => (
+                      <div key={i} className={cn(
+                        "whitespace-pre-wrap break-words",
+                        l.startsWith("❌") || l.startsWith("ERROR") ? "text-red-400" :
+                        l.startsWith("WARN") ? "text-yellow-400" :
+                        l.startsWith("✓") || l.startsWith("🚀") ? "text-emerald-400" :
+                        l.startsWith("▶") || l.startsWith("→") ? "text-sky-400" :
+                        "text-slate-300"
+                      )}>{l}</div>
+                    ))}
+                  </div>
+                </div>
               </div>
             )}
           </>
