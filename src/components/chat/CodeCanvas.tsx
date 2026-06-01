@@ -219,6 +219,10 @@ const CodeCanvas: React.FC<Props> = ({ content, onClose, onAutoDebug, onRewrite 
           <Button variant="ghost" size="sm" onClick={handleDebug} className="h-7 text-xs gap-1">
             <Bug className="h-3 w-3" />
           </Button>
+          <Button variant="ghost" size="sm" onClick={handleDeploy} className="h-7 text-xs gap-1 text-amber-400 hover:text-amber-300 hover:bg-amber-500/10" title="Export deployable bundle">
+            <Rocket className="h-3 w-3" />
+            <span className="hidden sm:inline">Deploy</span>
+          </Button>
           <Button variant="ghost" size="sm" onClick={handleCopy} className="h-7 text-xs gap-1">
             {copied ? <Check className="h-3 w-3" /> : <Copy className="h-3 w-3" />}
           </Button>
