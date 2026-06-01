@@ -289,23 +289,47 @@ const CodeCanvas: React.FC<Props> = ({ content, onClose, onAutoDebug, onRewrite 
 
             {(layout === "split" || layout === "preview") && (
               <div className={cn("flex flex-col", layout === "split" ? "w-1/2" : "w-full")}>
-                {previewHtml ? (
-                  <iframe
-                    srcDoc={previewHtml}
-                    className="w-full h-full border-0"
-                    sandbox="allow-scripts allow-modals"
-                    title="Live Preview"
-                    style={{ background: "#fff" }}
-                  />
-                ) : (
-                  <div className="flex-1 flex items-center justify-center text-muted-foreground">
-                    <div className="text-center">
-                      <Monitor className="h-12 w-12 mx-auto mb-3 opacity-30" />
-                      <p className="text-sm font-medium">Click <strong>Run</strong> to preview</p>
-                      <p className="text-xs mt-1 opacity-60">Code output will appear here</p>
+                <div className="flex-1 min-h-0">
+                  {previewHtml ? (
+                    <iframe
+                      srcDoc={previewHtml}
+                      className="w-full h-full border-0"
+                      sandbox="allow-scripts allow-modals allow-forms"
+                      title="Live Preview"
+                      style={{ background: "#fff" }}
+                    />
+                  ) : (
+                    <div className="flex-1 flex items-center justify-center text-muted-foreground h-full">
+                      <div className="text-center">
+                        <Monitor className="h-12 w-12 mx-auto mb-3 opacity-30" />
+                        <p className="text-sm font-medium">Auto-previewing…</p>
+                        <p className="text-xs mt-1 opacity-60">Click <strong>Run</strong> to retry</p>
+                      </div>
                     </div>
+                  )}
+                </div>
+                {/* Built-in terminal */}
+                <div className="h-32 border-t border-border/50 bg-[#0a0a0f] text-[11px] font-mono overflow-auto">
+                  <div className="flex items-center gap-1.5 px-2 py-1 border-b border-border/40 text-muted-foreground bg-black/40 sticky top-0">
+                    <TermIcon className="h-3 w-3" />
+                    <span>terminal</span>
+                    <button onClick={() => setConsoleOutput([])} className="ml-auto text-[10px] hover:text-foreground">clear</button>
                   </div>
-                )}
+                  <div className="p-2 space-y-0.5">
+                    {consoleOutput.length === 0 ? (
+                      <div className="text-muted-foreground/50">$ idle</div>
+                    ) : consoleOutput.map((l, i) => (
+                      <div key={i} className={cn(
+                        "whitespace-pre-wrap break-words",
+                        l.startsWith("❌") || l.startsWith("ERROR") ? "text-red-400" :
+                        l.startsWith("WARN") ? "text-yellow-400" :
+                        l.startsWith("✓") || l.startsWith("🚀") ? "text-emerald-400" :
+                        l.startsWith("▶") || l.startsWith("→") ? "text-sky-400" :
+                        "text-slate-300"
+                      )}>{l}</div>
+                    ))}
+                  </div>
+                </div>
               </div>
             )}
           </>
