@@ -1,5 +1,5 @@
-import React, { useState, useMemo } from "react";
-import { X, Play, Copy, Check, Bug, FileCode, Maximize2, Minimize2, Download, SplitSquareHorizontal, Monitor, Cloud, Wand2, GitCompare, Terminal as TermIcon } from "lucide-react";
+import React, { useState, useMemo, useEffect } from "react";
+import { X, Play, Copy, Check, Bug, FileCode, Maximize2, Minimize2, Download, SplitSquareHorizontal, Monitor, Cloud, Wand2, Rocket, Terminal as TermIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Prism as SyntaxHighlighter } from "react-syntax-highlighter";
 import { oneDark } from "react-syntax-highlighter/dist/esm/styles/prism";
