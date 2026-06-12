@@ -87,33 +87,67 @@ html, body, * {
     --surface: 240 6% 11%;        /* #1C1C1E */
     --surface-2: 240 4% 17%;      /* #2C2C2E */
     --foreground: 0 0% 100%;
-    --primary: 260 80% 65%;
-    --primary-foreground: 240 15% 4%;
-    --secondary: 240 15% 12%;
-    --secondary-foreground: 220 15% 85%;
-    --muted: 240 15% 12%;
-    --muted-foreground: 220 10% 55%;
-    --accent: 240 15% 14%;
-    --accent-foreground: 220 15% 85%;
+    --card: 240 6% 11%;
+    --card-foreground: 0 0% 100%;
+    --popover: 240 6% 11%;
+    --popover-foreground: 0 0% 100%;
+    --primary: 0 0% 100%;
+    --primary-foreground: 0 0% 0%;
+    --secondary: 240 6% 11%;
+    --secondary-foreground: 0 0% 95%;
+    --muted: 240 4% 17%;
+    --muted-foreground: 240 5% 65%;
+    --accent: 240 4% 17%;
+    --accent-foreground: 0 0% 95%;
     --destructive: 0 62% 45%;
     --destructive-foreground: 0 0% 100%;
-    --border: 240 15% 14%;
-    --input: 240 15% 14%;
-    --ring: 260 80% 60%;
-    --sidebar-background: 240 15% 3%;
-    --sidebar-foreground: 240 4.8% 95.9%;
-    --sidebar-primary: 260 80% 65%;
+    --border: 240 4% 17%;
+    --input: 240 4% 17%;
+    --ring: 217 91% 60%;
+    --sidebar-background: 0 0% 0%;
+    --sidebar-foreground: 0 0% 95%;
+    --sidebar-primary: 217 91% 60%;
     --sidebar-primary-foreground: 0 0% 100%;
-    --sidebar-accent: 240 15% 10%;
-    --sidebar-accent-foreground: 240 4.8% 95.9%;
-    --sidebar-border: 240 15% 12%;
-    --sidebar-ring: 260 80% 65%;
-    --chat-user-bg: 240 15% 6%;
-    --chat-assistant-bg: 240 15% 4%;
-    --glow-primary: 260 80% 65%;
-    --glow-secondary: 200 80% 65%;
-    --glow-accent: 320 80% 65%;
+    --sidebar-accent: 240 6% 11%;
+    --sidebar-accent-foreground: 0 0% 95%;
+    --sidebar-border: 240 4% 17%;
+    --sidebar-ring: 217 91% 60%;
+    --chat-user-bg: 240 6% 11%;
+    --chat-assistant-bg: 0 0% 0%;
+    --glow-primary: 217 91% 60%;
+    --glow-secondary: 292 84% 61%;
+    --glow-accent: 258 90% 66%;
   }
+
+  /* Silver Premium — metallic neural aesthetic */
+  .theme-silver {
+    --background: 220 13% 91%;
+    --surface: 220 14% 96%;
+    --foreground: 222 47% 8%;
+    --card: 0 0% 100%;
+    --card-foreground: 222 47% 8%;
+    --popover: 0 0% 100%;
+    --popover-foreground: 222 47% 8%;
+    --primary: 222 47% 11%;
+    --primary-foreground: 0 0% 100%;
+    --secondary: 220 14% 88%;
+    --secondary-foreground: 222 47% 11%;
+    --muted: 220 14% 88%;
+    --muted-foreground: 215 16% 35%;
+    --accent: 220 14% 84%;
+    --accent-foreground: 222 47% 11%;
+    --destructive: 0 72% 51%;
+    --destructive-foreground: 0 0% 100%;
+    --border: 220 13% 80%;
+    --input: 220 13% 80%;
+    --ring: 215 28% 55%;
+    --chat-user-bg: 220 14% 96%;
+    --chat-assistant-bg: 0 0% 100%;
+    --glow-primary: 215 28% 55%;
+    --glow-secondary: 220 14% 70%;
+    --glow-accent: 215 25% 45%;
+  }
+
 
   .theme-neon {
     --background: 280 30% 4%;
