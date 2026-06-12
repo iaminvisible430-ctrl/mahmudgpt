@@ -272,6 +272,24 @@ html, body, * {
     inset 0 1px 0 hsl(var(--foreground) / 0.06);
 }
 
+/* ===== Silver Premium shimmer ===== */
+.silver-shimmer {
+  background: linear-gradient(110deg, #e2e8f0 0%, #f8fafc 20%, #cbd5e1 40%, #f1f5f9 60%, #94a3b8 80%, #e2e8f0 100%);
+  background-size: 200% 100%;
+  animation: silver-pan 6s linear infinite;
+}
+@keyframes silver-pan {
+  0% { background-position: 0% 50%; }
+  100% { background-position: 200% 50%; }
+}
+.text-silver {
+  background: linear-gradient(135deg, #94a3b8 0%, #f1f5f9 50%, #64748b 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  -webkit-text-fill-color: transparent;
+}
+
 /* ===== Prism Shift Effect ===== */
 .prism-shift {
   animation: prism-rotate 8s linear infinite;
