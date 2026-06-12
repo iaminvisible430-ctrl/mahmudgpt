@@ -1,104 +1,145 @@
+# AirNexus AI — 14-Week Build Plan
 
-# AirNexus v1.0 — Rebrand & Feature Rollout Plan
+A weekly breakdown of the full spec. Each week is one shippable milestone with concrete deliverables. Weeks pair up into the 7 phases from your brief, but each week stands on its own so we can demo, test, and adjust before moving on.
 
-This is a 30-task spec spanning rebrand, infrastructure, UI artifact system, and agentic features. I'll ship it in phases. Some items cannot be built inside Lovable's web sandbox and are flagged honestly.
-
----
-
-## Cannot Build (Platform Limits)
-
-- **Real GitHub Codespaces / Dockerized worker with `pdflatex` + Python execution** — sandbox cannot spin up containers. Will provide Monaco IDE + JS/Python (Pyodide) in-browser execution + KaTeX for LaTeX rendering instead.
-- **Custom hardware ID card login (AISA Infinite)** — UI mock only.
-- **AirLearn ecosystem sync** — no such external service exists; will stub button.
-- **True multi-cursor Firestore collaboration** — would require Firestore project + heavy infra. Will defer or build a lightweight Supabase Realtime presence demo.
-- **`signInWithCustomToken` against AIRCIMPCo user DB** — no such DB exists. Will use existing Lovable Cloud auth and document migration path.
-
-Everything else is buildable.
+Reality check up front: a few items in the brief cannot run inside Lovable's web sandbox as specified — Docker-based Python runtime, Kubernetes, 500 GB file ingest, raw FFmpeg workers. Those are flagged in the relevant weeks with the substitute we'll ship (Pyodide in-browser, Supabase Storage with chunked uploads, browser-side video frame extraction). Everything else is in scope.
 
 ---
 
-## Phase 1 — Rebrand to AirNexus (this build)
+## Phase 1 — Foundation
 
-1. Global rename MahmudGPT → AirNexus across UI strings, landing page, sidebar footer, manifest, `index.html` `<title>` + meta, README headers.
-2. Update color tokens in `src/index.css` and `tailwind.config.ts`:
-   - Light: `#FFFFFF` bg, `#F8FAFC` surface
-   - Dark: `#0F172A` bg, `#1E293B` surface
-   - Brand gradient: `#3B82F6 → #D946EF → #8B5CF6` as `--gradient-brand`
-3. Apply Segoe UI font stack globally (`"Segoe UI", system-ui, ...`).
-4. System prompt update in `supabase/functions/chat/index.ts`: identity = "AirNexus by AIRCIMPCo Ltd", never say MahmudGPT.
+### Week 1 — Design system + shell
+- Apple-inspired tokens: pure black/white surfaces, Apple grays, semantic HSL tokens in `index.css` + `tailwind.config.ts`
+- Dark / Light / Silver Premium themes with 300 ms transitions, system detection, animated sun/moon toggle
+- Liquid glass utility classes (`backdrop-blur(20px) saturate(180%)`), shimmer, neural pulse, spring presets
+- Segoe UI / SF Pro font stack, fluid typography scale
+- App shell: desktop sidebar + mobile bottom tab bar (Chat / Text / Code / Deploy / Live), 44 px touch targets, swipe gestures
 
-## Phase 2 — Spatial UI & Artifact Dispatcher
-
-5. New 3-pane layout `WorkspaceLayout.tsx`: collapsible navy sidebar | center Artifact Stage | right Intelligence Feed (chat). Mobile = tabs.
-6. Top "Nexus" navbar: project name | sync status | export menu | profile.
-7. Artifact dispatcher: parser detects ```lang code blocks, `\begin{equation}`, `<artifact>` tags, CSV, JSON, mermaid → routes to Stage instead of inline.
-8. Artifact types: Code IDE (Monaco), Writing Canvas (TipTap + KaTeX), Data Dashboard (Recharts auto from CSV), Strategy Deck (slide/kanban renderer).
-9. Reasoning "Thought Trace" collapsible gray box with brain icon (already partially exists — wire into all reasoning modes).
-10. Guided Tutor mode modal: blocks direct answer, returns Socratic clues.
-
-## Phase 3 — Audio & Live Mode 2.0
-
-11. Audio kill-switch: global `audioController` singleton with `stopAll()` called on every prompt submit and "Stop" button. Replace any remaining `SpeechSynthesis` with ElevenLabs streaming.
-12. Voice presets: Professional / Academic / Energetic mapped to ElevenLabs voice IDs.
-13. Live Mode 2.0: full-screen mesh gradient, `backdrop-blur-3xl`, framer-motion orb scaling from `AnalyserNode` mic volume, 15–20 word response cap via system prompt instruction.
-
-## Phase 4 — Backend & Knowledge Vault
-
-14. `apiClient.ts` with model registry (Gemini, GPT, Claude via Lovable AI Gateway) + 3-retry failover chain.
-15. Knowledge Vault: enable `pgvector`, `vault_documents` table (id, user_id, title, content, embedding vector(1536)), `vault-ingest` edge function (chunks + embeds via Lovable AI), `vault-query` for RAG context injection into chat.
-16. Developer / API Keys page (`/developer`): `api_keys` table, `acmp_live_*` keys, table UI with eye toggle, scopes, usage counter.
-17. Usage analytics table + small dashboard (tokens used, response time).
-
-## Phase 5 — Advanced Features
-
-18. Export Hub: PDF (`jspdf` + autotable), DOCX (`docx`), JPEG (`html2canvas`), JSON/CSV, ZIP (`jszip`) with AIRCIMPCo branded header.
-19. Project Timeline: snapshot artifact state every 5 min into `artifact_snapshots` table, slider to rewind.
-20. Reasoning Arena: split-view two-model side-by-side compare.
-21. Deep Research engine upgrade: chained Perplexity/web-search calls, outputs `.md` research artifact.
-22. Vision-to-Workspace: image upload → Gemini vision → LaTeX or Mermaid artifact.
-23. Autonomous Task Agent: extend `agent-orchestrate` with plan→search→execute loop and visible step list.
-24. Self-improving style memory: log successful exports into `user_memory` with `category='style'`, inject into system prompt.
-25. GitHub sync (lightweight): OAuth via connector → read repo file tree, pull files into Code Canvas. No execution containers.
-26. Lightweight collaborative presence via Supabase Realtime (cursor positions in Writing Canvas) — best-effort substitute for Firestore ghost sync.
+### Week 2 — Auth, data layer, base chat
+- Lovable Cloud auth: email/password + Google, profile table, RLS, password reset route
+- Schema: `conversations`, `messages`, `folders`, `tags`, `attachments`, `user_settings` with grants + RLS
+- Base chat screen using AI Elements (Conversation / Message / PromptInput / Shimmer)
+- Streaming via `useChat` against a `chat` edge function (Lovable AI Gateway, default `google/gemini-3-flash-preview`)
+- Mobile-responsive layout verified at 360 / 768 / 1024 / 1280
 
 ---
 
-## Technical Details
+## Phase 2 — Core Workspace
 
-### New Files
-- `src/lib/apiClient.ts` — model registry + failover
-- `src/lib/artifactDispatcher.ts` — pattern detector + router
-- `src/components/workspace/WorkspaceLayout.tsx`
-- `src/components/workspace/NexusNavbar.tsx`
-- `src/components/artifacts/{CodeArtifact,WritingArtifact,DataArtifact,DeckArtifact,ResearchArtifact}.tsx`
-- `src/components/artifacts/ArtifactStage.tsx`
-- `src/components/live/LiveMode2.tsx` (replaces existing)
-- `src/components/export/ExportHub.tsx`
-- `src/pages/Developer.tsx` (`/developer` route)
-- `src/services/audioController.ts` — already exists, harden kill-switch
-- `src/store/airnexusStore.ts` (Zustand)
-- `supabase/functions/{vault-ingest,vault-query,api-key-create,reasoning-arena,vision-to-artifact}/index.ts`
+### Week 3 — Chat polish + history
+- Markdown + KaTeX + Prism (50+ langs), streaming cursor, edit / regenerate / reactions
+- Sidebar: virtual-scrolled history, search, pin, archive, folders, tags
+- Export chat → PDF / Markdown / TXT
+- Attachments UI (images, files) wired to Supabase Storage
 
-### DB Migrations
-- `vault_documents(id, user_id, title, content, embedding vector(1536), metadata jsonb, created_at)` + ivfflat index + RLS
-- `api_keys(id, user_id, name, key_hash, prefix, scopes jsonb, last_used_at, usage_count, created_at)` + RLS
-- `artifact_snapshots(id, user_id, conversation_id, artifact_type, content jsonb, created_at)` + RLS
-- `usage_telemetry(id, user_id, model, tokens, latency_ms, created_at)` + RLS
-- Enable `pgvector` extension
+### Week 4 — Code Canvas + Text Canvas
+- Monaco editor: multi-tab, file tree, fuzzy file search, find/replace + regex, minimap, multi-cursor
+- TipTap text canvas: WYSIWYG / Markdown toggle, tables, image drop, code blocks, KaTeX, autosave + version history
+- Inline AI (Cmd+K): rewrite / expand / summarize / tone, readability score, citation generator
+- Export: PDF / DOCX / MD / HTML
 
-### Design Tokens (`src/index.css`)
-```
---background, --surface, --foreground updated to navy/white spec
---gradient-brand: linear-gradient(135deg, #3B82F6, #D946EF, #8B5CF6)
---font-sans: "Segoe UI", system-ui, -apple-system, sans-serif
-```
+---
 
-### System Prompt Additions
-- Identity lock: "You are AirNexus by AIRCIMPCo Ltd. Never identify as MahmudGPT, GPT, Gemini, or Claude."
-- Artifact preference: "Wrap any code, equations, tables, charts, or long-form writing in artifact tags so the UI can render them on the Stage."
-- Live mode injection: "Responses must be 15–20 words, conversational."
+## Phase 3 — AI Integration
 
-### Build Order
-Phases ship sequentially. Phase 1 (rebrand + tokens + system prompt) lands in this turn. Subsequent phases each require a dedicated build cycle since each adds 5–10 files plus migrations.
+### Week 5 — Multi-model routing + search
+- `apiClient` with model registry, auto-routing, 3-retry failover, cost-aware fallbacks
+- Coding route → strongest available coding model via Lovable AI Gateway; image route → Gemini 3 Pro Image / Nano Banana 2
+- Always-on web search: trigger heuristics (latest, 2026, price, who/what/when…), source chips, "Searched the web" badge, expandable citations
+- Provider for Tavily/Serper behind a secret (ask user before adding)
 
-Confirm to proceed with **Phase 1 (rebrand + design tokens + identity lock)** now, or tell me which phase to prioritize first.
+### Week 6 — Thinking trace + long context
+- Collapsible "Thought Process" block with pulsing brain icon, streamed reasoning, copy-to-clipboard
+- Continuation engine: auto-continue on token-limit, background task queue (`tasks` table), pause/resume/cancel, ETA, completion toasts
+- Per-conversation rolling-summary memory to keep context within window
+
+---
+
+## Phase 4 — File Generation
+
+### Week 7 — In-browser Python runtime
+- Pyodide worker (substitute for Docker; sandbox can't run containers)
+- Preloaded wheels: reportlab, python-docx, openpyxl, python-pptx, pandas, numpy, matplotlib, Pillow
+- 30 s timeout, isolated worker, no network, auto-cleanup
+- File-gen UI: type grid, template picker (resume / invoice / report), progress bar, preview, auto-download, batch mode
+
+### Week 8 — Document, data, image generation
+- PDF / DOCX / XLSX / PPTX generators with templates
+- ZIP packaging via JSZip, CSV/JSON/XML exporters
+- Chart rendering (matplotlib + Recharts mirror), image processing via Pillow + browser canvas
+- Built-in image editor: layers, filters, brush/shapes/text, crop/resize/rotate, magic erase + AI expand + background replace via Gemini image edit
+
+---
+
+## Phase 5 — Heavy Files + Detection
+
+### Week 9 — Files at scale
+- Resumable chunked uploads to Supabase Storage (note: practical ceiling ~few GB per file; 500 GB needs external object store — flag to user)
+- PDF understanding: stream parse, OCR (tesseract.js), table/image extraction, semantic search via pgvector, chapter nav, Q&A
+- Office docs: DOCX / XLSX / PPTX / CSV parsing + Q&A
+- Archives: ZIP/RAR preview without full extract
+
+### Week 10 — Video + authenticity
+- Video upload (≤5 min): chunked, resumable, preview player, scrubber
+- Frame extraction in browser, transcription via ElevenLabs/AssemblyAI, SRT export, chapters, scene/object detection, video Q&A
+- AI Material Detector: image / text / audio authenticity, confidence score, forensic metadata, batch mode (Hive or Illuminarty behind a user-provided key)
+
+---
+
+## Phase 6 — Deploy + Live Mode
+
+### Week 11 — Artifact deploy
+- Clean `/preview/[id]` route, sandboxed iframe, HMR, 500 ms debounced refresh, device toggle, collapsible console
+- One-click deploy → public `air-nexus-gpt.lovable.app/p/[slug]` via a `deployments` table + edge function
+- Export: ZIP, GitHub push, Vercel/Netlify deploy hooks, Dockerfile export
+- Framework templates: React/Vite, Next, Vue, Nuxt, Angular, Svelte, plain HTML/CSS/JS, Node, Flask/FastAPI scaffolds
+
+### Week 12 — Live mode 2.0
+- STT via Web Speech API, 50+ langs, auto-detect, VAD, noise suppression, interim transcripts
+- TTS via ElevenLabs streaming, word-highlight sync, rate/pitch/volume, SSML
+- Live captions with timestamps, styling, SRT/VTT export
+- Dual camera (front/back), HD 720/1080p, PiP, background blur, snapshot, recording
+- Screen share (desktop) with system + mic audio mix, annotation tools
+- WebSocket layer for <100 ms voice loop, barge-in, reconnect/backoff, network quality HUD
+
+---
+
+## Phase 7 — Polish & Launch
+
+### Week 13 — Performance, a11y, security
+- Code-split to <200 KB initial JS, lazy-load Monaco/TipTap/Pyodide/editor, WebP/AVIF, CDN, responsive images
+- Lighthouse pass: <2 s load, <500 ms interactions
+- WCAG 2.1 AA: contrast, keyboard nav, ARIA, focus rings, reduced-motion, high-contrast mode, large-text, voice commands, shortcuts
+- Security: rate limits, OpenAI Moderation, malware scan on upload, input validation, RLS audit, 2FA, key rotation policy
+
+### Week 14 — Analytics, monitoring, launch
+- Usage telemetry table + dashboard (tokens, latency, errors, funnels)
+- Sentry-equivalent error tracking, uptime + API latency monitors, alerting
+- CI checks, staging env, rollback plan
+- Final QA pass on mobile + desktop, publish to `air-nexus-gpt.lovable.app`
+
+---
+
+## Technical Notes (for reference)
+
+**Cannot do as written — substitutes in plan**
+- Docker / Kubernetes Python runtime → Pyodide web worker
+- 500 GB file ingest → chunked Supabase Storage, recommend external object store for >5 GB
+- FFmpeg worker farm → in-browser frame extraction + hosted transcription API
+- True E2E encryption with server-side AI processing is contradictory; we ship TLS + at-rest encryption + RLS instead
+- Firestore multi-cursor collaboration → Supabase Realtime presence
+
+**New top-level files (selected)**
+- `src/lib/apiClient.ts`, `src/lib/artifactDispatcher.ts`, `src/lib/pyodideWorker.ts`
+- `src/components/workspace/{Sidebar,BottomTabs,WorkspaceLayout}.tsx`
+- `src/components/artifacts/{Code,Writing,Data,Deck,Research}Artifact.tsx`
+- `src/components/live/LiveMode2.tsx`, `src/components/editor/ImageEditor.tsx`
+- `src/pages/Preview.tsx` (`/preview/:id`), `src/pages/PublicArtifact.tsx` (`/p/:slug`)
+- Edge functions: `chat`, `search`, `generate-file`, `deploy-artifact`, `transcribe-video`, `detect-authenticity`
+
+**Migrations (selected)**
+- `folders`, `tags`, `attachments`, `tasks`, `deployments`, `vault_documents (pgvector)`, `usage_telemetry`, `artifact_snapshots`
+- All with GRANTs + RLS scoped to `auth.uid()`
+
+**Order of operations**
+Ship one week per cycle. Each week ends with a demo on mobile + desktop and a green build. Confirm before I start **Week 1**, or tell me which week to start with.
