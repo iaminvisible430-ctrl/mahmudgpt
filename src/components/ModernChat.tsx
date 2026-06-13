@@ -268,6 +268,31 @@ const ModernChat: React.FC = () => {
 
     gamification.trackMessage(effectiveMode);
 
+    // Detect /search slash command — live Google search via Gemini grounding
+    const searchMatch = text.match(/^\/search\s+(.+)/i);
+    if (searchMatch) {
+      const q = searchMatch[1];
+      const userMsg: ChatMessage = { id: crypto.randomUUID(), role: "user", content: input.trim() };
+      let convId = chat.activeConvId;
+      if (!convId) convId = await chat.createConversation(`Search: ${q.slice(0, 32)}`, "research");
+      chat.setMessages(prev => [...prev, userMsg]);
+      setInput(""); setIsLoading(true);
+      if (convId) chat.addMessage(convId, { role: "user", content: userMsg.content });
+      try {
+        const { answer, sources } = await liveSearch(q);
+        const cited = sources.length
+          ? `${answer}\n\n---\n**Sources**\n${sources.map((s, i) => `${i + 1}. [${s.title}](${s.url})`).join("\n")}`
+          : answer;
+        const aMsg: ChatMessage = { id: crypto.randomUUID(), role: "assistant", content: cited };
+        chat.setMessages(prev => [...prev, aMsg]);
+        if (convId) chat.addMessage(convId, { role: "assistant", content: cited });
+      } catch (e: any) {
+        toast({ title: "Search error", description: e.message, variant: "destructive" });
+      }
+      setIsLoading(false);
+      return;
+    }
+
     // Detect @Music trigger
     const musicMatch = text.match(/^@[Mm]usic\s+(.+)/);
     if (musicMatch) {
@@ -288,7 +313,6 @@ const ModernChat: React.FC = () => {
         };
         chat.setMessages(prev => [...prev, assistantMsg]);
         if (convId) chat.addMessage(convId, { role: "assistant", content: assistantMsg.content });
-        // Auto-play
         const audio = new Audio(audioUrl);
         audio.play().catch(() => {});
       } catch (e: any) {
