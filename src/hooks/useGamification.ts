@@ -111,8 +111,11 @@ export function useGamification() {
     tryUnlock("researcher", s.modesUsed.includes("deep-research"));
     tryUnlock("creative", s.modesUsed.includes("image"));
 
-    // Level calculation
-    s.level = Math.floor(s.xp / 200) + 1;
+    // Extensive level system: exponential XP curve. Level N requires 100 * N * (N+1) / 2 total XP.
+    // Levels 1-100 with rank titles.
+    let level = 1;
+    while (level < 100 && s.xp >= 100 * level * (level + 1) / 2) level++;
+    s.level = level;
 
     return s;
   }, []);
