@@ -99,6 +99,19 @@ export async function streamChat({
   onDone();
 }
 
+export async function liveSearch(query: string): Promise<{ answer: string; sources: { title: string; url: string }[] }> {
+  const resp = await fetch(`${SUPABASE_URL}/functions/v1/web-search`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", Authorization: `Bearer ${SUPABASE_KEY}` },
+    body: JSON.stringify({ query }),
+  });
+  if (!resp.ok) {
+    const err = await resp.json().catch(() => ({ error: "Search failed" }));
+    throw new Error(err.error || "Search failed");
+  }
+  return resp.json();
+}
+
 export async function generateImage(prompt: string): Promise<string> {
   const resp = await fetch(`${SUPABASE_URL}/functions/v1/generate-image`, {
     method: "POST",

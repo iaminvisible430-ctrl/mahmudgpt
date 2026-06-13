@@ -37,12 +37,19 @@ const CodeCanvas: React.FC<Props> = ({ content, onClose, onAutoDebug, onRewrite 
 
   const files: CodeFile[] = useMemo(() => {
     const codeBlocks: CodeFile[] = [];
-    const regex = /```(\w+)?(?:\s+(?:\/\/|#|<!--)\s*(.+?))?[\s\n]([\s\S]*?)```/g;
+    const regex = /```(\w+)?(?:\s+(?:\/\/|#|<!--)?\s*([^\n`]+?))?[\s\n]([\s\S]*?)```/g;
     let match;
     let idx = 0;
     while ((match = regex.exec(content)) !== null) {
-      const lang = match[1] || "text";
-      const fileName = match[2]?.trim() || `file${idx > 0 ? idx : ""}.${lang === "javascript" || lang === "js" ? "js" : lang === "typescript" || lang === "ts" ? "ts" : lang === "python" ? "py" : lang === "html" ? "html" : lang === "css" ? "css" : lang}`;
+      const lang = (match[1] || "text").toLowerCase();
+      const extMap: Record<string, string> = {
+        javascript: "js", js: "js", typescript: "ts", ts: "ts",
+        jsx: "jsx", tsx: "tsx", python: "py", html: "html", css: "css",
+        json: "json", vue: "vue", svelte: "svelte", rust: "rs", go: "go",
+        java: "java", cpp: "cpp", c: "c", bash: "sh", sh: "sh", sql: "sql",
+      };
+      const ext = extMap[lang] || lang;
+      const fileName = match[2]?.trim().replace(/[`"']/g, "") || `file${idx > 0 ? idx : ""}.${ext}`;
       codeBlocks.push({ name: fileName, language: lang, content: match[3].trim() });
       idx++;
     }
@@ -88,13 +95,16 @@ const CodeCanvas: React.FC<Props> = ({ content, onClose, onAutoDebug, onRewrite 
   };
 
   // Auto-detect: is this a full project (React/Vue/multi-file framework) → use Cloud IDE?
-  const projectKind = useMemo<"react" | "vue" | "html" | "js" | "ts" | "node" | "other">(() => {
+  const projectKind = useMemo<"react" | "vue" | "svelte" | "html" | "js" | "ts" | "node" | "python" | "other">(() => {
     const langs = files.map(f => f.language.toLowerCase());
     const names = files.map(f => f.name.toLowerCase());
-    if (langs.includes("tsx") || langs.includes("jsx") || names.some(n => n.includes("app.tsx") || n.includes("app.jsx"))) return "react";
+    const contents = files.map(f => f.content).join("\n");
+    if (langs.includes("tsx") || langs.includes("jsx") || names.some(n => /\.(tsx|jsx)$/.test(n)) || /from ['"]react['"]/.test(contents)) return "react";
     if (langs.includes("vue") || names.some(n => n.endsWith(".vue"))) return "vue";
+    if (langs.includes("svelte") || names.some(n => n.endsWith(".svelte"))) return "svelte";
     if (langs.some(l => ["html","htm"].includes(l))) return "html";
     if (names.some(n => n === "package.json" || n.includes("server.js") || n.includes("index.mjs"))) return "node";
+    if (langs.includes("python") || names.some(n => n.endsWith(".py"))) return "python";
     if (langs.some(l => ["javascript","js"].includes(l))) return "js";
     if (langs.some(l => ["typescript","ts"].includes(l))) return "ts";
     return "other";
@@ -103,7 +113,7 @@ const CodeCanvas: React.FC<Props> = ({ content, onClose, onAutoDebug, onRewrite 
   const handleRun = () => {
     setConsoleOutput([`▶ Detected: ${projectKind.toUpperCase()} project`]);
     // Frameworks → spin up Cloud IDE, don't try to inline-eval
-    if (projectKind === "react" || projectKind === "vue" || projectKind === "node") {
+    if (projectKind === "react" || projectKind === "vue" || projectKind === "svelte" || projectKind === "node") {
       setLayout("ide");
       setConsoleOutput(prev => [...prev, `→ Launching Cloud IDE (${projectKind})…`]);
       return;
@@ -350,18 +360,32 @@ const CloudIDE: React.FC<{ files: CodeFile[] }> = ({ files }) => {
       const path = "/" + f.name.replace(/^\/+/, "");
       sandFiles[path] = f.content;
     });
-    const exts = files.map((f) => f.language.toLowerCase()).join(",");
-    const tpl: any = exts.includes("tsx") || exts.includes("react")
-      ? "react-ts"
-      : exts.includes("jsx")
-      ? "react"
-      : exts.includes("vue")
-      ? "vue"
-      : exts.includes("html")
-      ? "static"
-      : exts.includes("ts")
-      ? "vanilla-ts"
+    const langs = files.map(f => f.language.toLowerCase());
+    const names = files.map(f => f.name.toLowerCase());
+    const hasTsx = langs.includes("tsx") || names.some(n => n.endsWith(".tsx"));
+    const hasJsx = langs.includes("jsx") || names.some(n => n.endsWith(".jsx"));
+    const hasVue = langs.includes("vue") || names.some(n => n.endsWith(".vue"));
+    const hasSvelte = langs.includes("svelte") || names.some(n => n.endsWith(".svelte"));
+    const hasHtml = langs.includes("html") || names.some(n => n.endsWith(".html"));
+    const hasTs = langs.includes("ts") || langs.includes("typescript");
+
+    const tpl: any = hasTsx ? "react-ts"
+      : hasJsx ? "react"
+      : hasVue ? "vue"
+      : hasSvelte ? "svelte"
+      : hasHtml ? "static"
+      : hasTs ? "vanilla-ts"
       : "vanilla";
+
+    // Ensure react templates have an entry file Sandpack expects.
+    if (tpl === "react" && !sandFiles["/App.js"] && !sandFiles["/App.jsx"]) {
+      const entry = files.find(f => /\.jsx$/i.test(f.name)) || files[0];
+      if (entry) sandFiles["/App.js"] = entry.content;
+    }
+    if (tpl === "react-ts" && !sandFiles["/App.tsx"]) {
+      const entry = files.find(f => /\.tsx$/i.test(f.name)) || files[0];
+      if (entry) sandFiles["/App.tsx"] = entry.content;
+    }
     return { template: tpl, sandFiles };
   }, [files]);
 
