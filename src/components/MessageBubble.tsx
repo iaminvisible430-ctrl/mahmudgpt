@@ -4,6 +4,7 @@ import { cn } from "@/lib/utils";
 import MarkdownRenderer from "./chat/MarkdownRenderer";
 import ImageDisplay from "./chat/ImageDisplay";
 import ThinkingBlock from "./chat/ThinkingBlock";
+import CodexBuildBar from "./chat/CodexBuildBar";
 import { audioController } from "@/services/audioController";
 import mahmudProfile from "@/assets/mahmud-profile.jpg";
 
@@ -131,8 +132,12 @@ const MessageBubble: React.FC<Props> = ({ message, onSpeak, onOpenCodeCanvas, on
             </div>
           )}
 
-          {!isUser && message.thinking && (
-            <ThinkingBlock thinking={message.thinking} isStreaming={message.isStreaming} />
+          {!isUser && (message.thinking || message.isStreaming) && (
+            <ThinkingBlock thinking={message.thinking || ""} isStreaming={message.isStreaming} />
+          )}
+
+          {!isUser && hasCode && (
+            <CodexBuildBar content={message.content} isStreaming={message.isStreaming} />
           )}
 
           {isDeveloperProfile && !isUser && (
