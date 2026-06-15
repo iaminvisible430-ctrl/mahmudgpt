@@ -94,7 +94,51 @@ const CodeCanvas: React.FC<Props> = ({ content, onClose, onAutoDebug, onRewrite 
     return `<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">${css}</head><body>${js}</body></html>`;
   };
 
-  // Auto-detect: is this a full project (React/Vue/multi-file framework) → use Cloud IDE?
+  // Render React/JSX/TSX in the normal preview iframe via Babel standalone + esm.sh.
+  // Runs the user's REAL code — no sample doc.
+  const buildReactHtml = (): string => {
+    const reactFiles = files.filter(f => /\.(jsx|tsx)$/i.test(f.name) || ["jsx","tsx"].includes(f.language.toLowerCase()) || /from ['"]react['"]/.test(f.content));
+    const cssFiles = files.filter(f => f.language.toLowerCase() === "css");
+    // Pick the entry: file that defines `App` or `export default` or the first one.
+    const entry =
+      reactFiles.find(f => /export\s+default/.test(f.content)) ||
+      reactFiles.find(f => /function\s+App\b|const\s+App\s*=/.test(f.content)) ||
+      reactFiles[0];
+    if (!entry) return buildCombinedHtml();
+
+    // Strip imports — esm.sh handles deps via importmap. Keep code that defines App.
+    const stripped = entry.content
+      .replace(/^\s*import\s+[^;]+;?\s*$/gm, "")
+      .replace(/^\s*export\s+default\s+/gm, "const __default = ")
+      .replace(/^\s*export\s+/gm, "");
+
+    const css = cssFiles.map(c => c.content).join("\n");
+    return `<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<script type="importmap">{"imports":{"react":"https://esm.sh/react@18.3.1","react-dom":"https://esm.sh/react-dom@18.3.1","react-dom/client":"https://esm.sh/react-dom@18.3.1/client"}}</script>
+<script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+<style>html,body,#root{margin:0;padding:0;min-height:100vh;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif}${css}</style>
+</head><body><div id="root"></div>
+<script type="module">
+import React from "react";
+import { createRoot } from "react-dom/client";
+window.React = React;
+const src = ${JSON.stringify(stripped)};
+try {
+  const out = Babel.transform(src, { presets: ["react", ["typescript", { allExtensions: true, isTSX: true }]], filename: "user.tsx" }).code;
+  const fn = new Function("React", out + "\\nreturn (typeof __default !== 'undefined' ? __default : (typeof App !== 'undefined' ? App : null));");
+  const Comp = fn(React);
+  if (!Comp) { document.getElementById("root").innerHTML = "<pre style='padding:20px;color:#f87171;font-family:monospace'>No App or default export found.</pre>"; }
+  else { createRoot(document.getElementById("root")).render(React.createElement(Comp)); }
+  parent.postMessage({ __canvas: true, level: "ok", msg: "✓ React rendered" }, "*");
+} catch (e) {
+  document.getElementById("root").innerHTML = "<pre style='padding:20px;color:#f87171;font-family:monospace;white-space:pre-wrap'>" + (e.message || e) + "</pre>";
+  parent.postMessage({ __canvas: true, level: "err", msg: "❌ " + (e.message || e) }, "*");
+}
+</script>
+</body></html>`;
+  };
+
+  // Auto-detect project kind
   const projectKind = useMemo<"react" | "vue" | "svelte" | "html" | "js" | "ts" | "node" | "python" | "other">(() => {
     const langs = files.map(f => f.language.toLowerCase());
     const names = files.map(f => f.name.toLowerCase());
@@ -110,22 +154,36 @@ const CodeCanvas: React.FC<Props> = ({ content, onClose, onAutoDebug, onRewrite 
     return "other";
   }, [files]);
 
+  // Listen for messages from preview iframe (React render success/failure)
+  useEffect(() => {
+    const onMsg = (e: MessageEvent) => {
+      if (e.data?.__canvas) setConsoleOutput(prev => [...prev, e.data.msg]);
+    };
+    window.addEventListener("message", onMsg);
+    return () => window.removeEventListener("message", onMsg);
+  }, []);
+
   const handleRun = () => {
     setConsoleOutput([`▶ Detected: ${projectKind.toUpperCase()} project`]);
-    // Frameworks → spin up Cloud IDE, don't try to inline-eval
-    if (projectKind === "react" || projectKind === "vue" || projectKind === "svelte" || projectKind === "node") {
+    // React/JSX/TSX → render in the normal preview pane using Babel + esm.sh
+    if (projectKind === "react") {
+      setPreviewHtml(buildReactHtml());
+      setConsoleOutput(prev => [...prev, "→ Rendering React component in live preview…"]);
+      if (layout === "code" || layout === "ide") setLayout("split");
+      return;
+    }
+    // Vue / Svelte / Node → fallback to Cloud IDE (no in-browser compiler shipped)
+    if (projectKind === "vue" || projectKind === "svelte" || projectKind === "node") {
       setLayout("ide");
       setConsoleOutput(prev => [...prev, `→ Launching Cloud IDE (${projectKind})…`]);
       return;
     }
-    // HTML present anywhere → render combined doc
     if (projectKind === "html") {
       setPreviewHtml(buildCombinedHtml());
       setConsoleOutput(prev => [...prev, "✓ Rendered HTML + CSS + JS bundle"]);
       if (layout === "code") setLayout("split");
       return;
     }
-    // Pure JS/TS → run in sandboxed function, capture console
     if (projectKind === "js" || projectKind === "ts") {
       const runFile = files.find(f => ["javascript","js","typescript","ts"].includes(f.language.toLowerCase())) || activeFile;
       try {
@@ -151,7 +209,6 @@ const CodeCanvas: React.FC<Props> = ({ content, onClose, onAutoDebug, onRewrite 
       if (layout === "code") setLayout("split");
       return;
     }
-    // Anything else: just say so
     setConsoleOutput(prev => [...prev, `ℹ️ No runnable preview for .${activeFile.language}`]);
     setLayout("code");
   };
