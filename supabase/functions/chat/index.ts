@@ -177,7 +177,7 @@ Always be supportive and evidence-based. Use tables for tracking and charts for 
 
 const MODE_MODELS: Record<string, string> = {
   assistant: "google/gemini-3-flash-preview",
-  codex: "openai/gpt-5.5",
+  codex: "openai/gpt-5.5-pro",
   thinking: "google/gemini-3.1-pro-preview",
   research: "google/gemini-2.5-flash",
   "deep-research": "google/gemini-2.5-pro",
