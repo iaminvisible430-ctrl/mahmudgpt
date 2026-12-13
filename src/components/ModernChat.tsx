@@ -482,7 +482,7 @@ const ModernChat: React.FC = () => {
 
   return (
     <div className={cn("flex h-dvh overflow-hidden relative", isEmpty && "anx-chat-shell-empty")}>
-      {!isEmpty && <RGBBackground modeColor={MODE_COLORS[activeMode] || "purple"} />
+      {!isEmpty && <RGBBackground modeColor={MODE_COLORS[activeMode] || "purple"} />}
 
       <ChatSidebar
         conversations={chat.conversations} activeId={chat.activeConvId}
