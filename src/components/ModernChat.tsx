@@ -727,7 +727,8 @@ const ModernChat: React.FC = () => {
               "focus-within:border-primary/30 focus-within:shadow-[0_0_30px_hsl(var(--primary)/0.1)]"
             )}>
               {!isEmpty && (
-              {/* Mode panel toggle */}
+                <>
+                  {/* Mode panel toggle */}
               <div className="relative" ref={modePanelRef}>
                 <button
                   className={cn(
@@ -764,7 +765,7 @@ const ModernChat: React.FC = () => {
                   </div>
                 )}
               </div>
-
+                </>
               )}
 
               {uploadedFiles.length === 0 && (
