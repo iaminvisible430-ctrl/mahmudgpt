@@ -6,7 +6,7 @@ import ImageDisplay from "./chat/ImageDisplay";
 import ThinkingBlock from "./chat/ThinkingBlock";
 import CodexBuildBar from "./chat/CodexBuildBar";
 import { audioController } from "@/services/audioController";
-import mahmudProfile from "@/assets/mahmud-profile.jpg";
+const mahmudProfile = "/placeholder.svg";
 
 interface Props {
   message: {

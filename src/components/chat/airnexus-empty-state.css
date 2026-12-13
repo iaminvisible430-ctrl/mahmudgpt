@@ -1,0 +1,161 @@
+/* Air Nexus first-screen design: quiet, warm, responsive. */
+.anx-chat-shell-empty {
+  background: #1b1b19;
+  color: #eeece7;
+  font-family: "DM Sans", Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+.anx-chat-shell-empty .anx-chat-empty-main { background: #1b1b19; }
+.anx-chat-shell-empty .anx-chat-sidebar-empty {
+  width: 248px !important;
+  min-width: 248px !important;
+  background: #171715 !important;
+  border-right: 1px solid rgba(238,236,231,.09) !important;
+  backdrop-filter: none !important;
+}
+.anx-sidebar-brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 19px 17px 13px;
+  color: #eeece7;
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: -.03em;
+}
+.anx-sidebar-brand img { width: 27px; height: 27px; display: block; }
+.anx-chat-shell-empty .anx-chat-sidebar-empty .border-b,
+.anx-chat-shell-empty .anx-chat-sidebar-empty .border-t {
+  border-color: rgba(238,236,231,.09) !important;
+}
+.anx-chat-shell-empty .anx-chat-sidebar-empty .spring-button {
+  transition: background 150ms ease, color 150ms ease, border-color 150ms ease;
+}
+.anx-chat-shell-empty .anx-chat-sidebar-empty button:hover { background-color: rgba(255,255,255,.055); }
+.anx-chat-shell-empty .anx-chat-sidebar-empty .anx-sidebar-credit {
+  margin: 0;
+  color: #77756f;
+  font-size: 10px;
+  line-height: 1.55;
+}
+.anx-empty-header {
+  height: 58px;
+  min-height: 58px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 0 22px;
+  border-bottom: 1px solid rgba(238,236,231,.06);
+  background: transparent;
+}
+.anx-empty-menu {
+  color: #a19f98 !important;
+  border-radius: 8px !important;
+}
+.anx-empty-menu:hover { background: rgba(255,255,255,.06) !important; color: #eeece7 !important; }
+.anx-empty-mobile-brand { display: none; align-items: center; gap: 8px; color: #eeece7; font-size: 13px; font-weight: 600; }
+.anx-empty-mobile-brand img { width: 23px; height: 23px; }
+.anx-plan-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  margin-left: auto;
+  padding: 7px 11px;
+  border: 1px solid rgba(238,236,231,.08);
+  border-radius: 8px;
+  background: rgba(255,255,255,.035);
+  color: #a19f98;
+  font-size: 11px;
+  cursor: pointer;
+}
+.anx-plan-pill span:last-child { color: #d97757; }
+.anx-empty-stack {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 25px;
+  padding: 24px 24px 52px;
+}
+.anx-empty-messages {
+  flex: 0 0 auto !important;
+  width: min(100%, 760px);
+  overflow: visible !important;
+  overscroll-behavior: auto !important;
+}
+.anx-empty-welcome {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 12px;
+  width: 100%;
+  padding: 0 12px;
+}
+.anx-empty-logo { width: 39px; height: 39px; margin-bottom: 7px; }
+.anx-empty-title {
+  margin: 0;
+  color: #eeece7;
+  font-family: "DM Serif Display", Georgia, "Times New Roman", serif;
+  font-size: clamp(34px, 4.2vw, 51px);
+  font-weight: 400;
+  line-height: 1.12;
+  letter-spacing: -.035em;
+}
+.anx-empty-subtitle {
+  margin: 0;
+  color: #a19f98;
+  font-family: "DM Sans", Inter, ui-sans-serif, system-ui, sans-serif;
+  font-size: 13px;
+  line-height: 1.6;
+}
+.anx-empty-composer {
+  width: min(100%, 720px);
+  flex: 0 0 auto;
+  margin: 0 auto;
+  padding: 0 !important;
+  border: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  backdrop-filter: none !important;
+}
+.anx-empty-composer > .max-w-3xl { width: 100%; max-width: 720px !important; }
+.anx-empty-composer .glass-panel {
+  border: 1px solid rgba(238,236,231,.13) !important;
+  border-radius: 17px !important;
+  background: #272725 !important;
+  box-shadow: 0 14px 44px rgba(0,0,0,.13) !important;
+  backdrop-filter: none !important;
+}
+.anx-empty-composer textarea {
+  min-height: 76px;
+  color: #eeece7 !important;
+  font-family: "DM Sans", Inter, ui-sans-serif, system-ui, sans-serif;
+  font-size: 14px;
+  line-height: 1.6;
+}
+.anx-empty-composer textarea::placeholder { color: #8b8983 !important; opacity: 1; }
+.anx-empty-composer .bg-primary { background: #d97757 !important; color: #1b1b19 !important; }
+.anx-empty-composer .text-primary { color: #d97757 !important; }
+.anx-empty-composer .border-primary\/30 { border-color: rgba(217,119,87,.45) !important; }
+.anx-chat-shell-empty .message-list { scrollbar-color: rgba(255,255,255,.16) transparent; }
+@media (max-width: 767px) {
+  .anx-chat-shell-empty .anx-chat-sidebar-empty { width: 270px !important; min-width: 270px !important; }
+  .anx-empty-header { height: 54px; min-height: 54px; padding: 0 13px; }
+  .anx-empty-mobile-brand { display: flex; }
+  .anx-empty-stack { gap: 20px; padding: 20px 16px calc(env(safe-area-inset-bottom) + 30px); }
+  .anx-empty-title { font-size: clamp(32px, 9vw, 40px); }
+  .anx-empty-subtitle { max-width: 290px; font-size: 12px; }
+  .anx-empty-composer .glass-panel { border-radius: 15px !important; }
+  .anx-empty-composer textarea { min-height: 88px; }
+  .anx-plan-pill { padding: 6px 9px; font-size: 10px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .anx-chat-shell-empty *, .anx-chat-shell-empty *::before, .anx-chat-shell-empty *::after {
+    transition-duration: .01ms !important;
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+  }
+}

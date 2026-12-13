@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import mahmudProfile from "@/assets/mahmud-profile.jpg";
+const mahmudProfile = "/placeholder.svg";
 import { X, Globe, Github, Mail } from "lucide-react";
 
 const FloatingBadge: React.FC = () => {

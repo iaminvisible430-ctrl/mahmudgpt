@@ -35,6 +35,7 @@ import NexusNavbar from "./workspace/NexusNavbar";
 import AirApiPanel from "./workspace/AirApiPanel";
 import Codespace from "./workspace/Codespace";
 import { Zap, Code2 } from "lucide-react";
+import "./chat/airnexus-empty-state.css";
 
 const MODE_COLORS: Record<string, string> = {
   assistant: "blue", codex: "purple", thinking: "purple", research: "cyan",
@@ -90,7 +91,7 @@ const ModernChat: React.FC = () => {
   const [isListening, setIsListening] = useState(false);
   const [showScrollBtn, setShowScrollBtn] = useState(false);
   const [activeMode, setActiveMode] = useState<AiMode>("assistant");
-  const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [sidebarOpen, setSidebarOpen] = useState(true);
   const [codeCanvasContent, setCodeCanvasContent] = useState<string | null>(null);
   const [writingCanvasContent, setWritingCanvasContent] = useState<string | null>(null);
   const [uploadedFiles, setUploadedFiles] = useState<UploadedFile[]>([]);
@@ -140,26 +141,11 @@ const ModernChat: React.FC = () => {
   const navigate = useNavigate();
   const isMobile = useIsMobile();
   const chat = useChatPersistence();
+  const isEmpty = chat.messages.length === 0;
 
-  // Auth guard + capture user display name
-  const [userName, setUserName] = useState<string>("");
   useEffect(() => {
-    const apply = (session: any) => {
-      if (!session) { navigate("/"); return; }
-      const u = session.user;
-      const meta = u?.user_metadata || {};
-      const raw =
-        meta.full_name ||
-        meta.name ||
-        meta.preferred_username ||
-        (u?.email ? u.email.split("@")[0] : "");
-      const first = String(raw).split(/[\s._-]+/)[0] || "there";
-      setUserName(first.charAt(0).toUpperCase() + first.slice(1));
-    };
-    supabase.auth.getSession().then(({ data: { session } }) => apply(session));
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((_, session) => apply(session));
-    return () => subscription.unsubscribe();
-  }, [navigate]);
+    if (isMobile) setSidebarOpen(false);
+  }, [isMobile]);
 
   useEffect(() => { document.documentElement.classList.add("dark"); }, []);
 
@@ -495,8 +481,8 @@ const ModernChat: React.FC = () => {
   const usagePercent = usage.isPro ? 100 : Math.min((usage.count / usage.limit) * 100, 100);
 
   return (
-    <div className="flex h-dvh overflow-hidden relative">
-      <RGBBackground modeColor={MODE_COLORS[activeMode] || "purple"} />
+    <div className={cn("flex h-dvh overflow-hidden relative", isEmpty && "anx-chat-shell-empty")}>
+      {!isEmpty && <RGBBackground modeColor={MODE_COLORS[activeMode] || "purple"} />
 
       <ChatSidebar
         conversations={chat.conversations} activeId={chat.activeConvId}
@@ -505,6 +491,7 @@ const ModernChat: React.FC = () => {
         onUpgrade={() => { setProModalReason("locked"); setProModalOpen(true); }}
         activeMode={activeMode} onModeChange={setActiveMode}
         isPro={usage.isPro} onLockedMode={handleLockedMode}
+        isEmpty={isEmpty}
         gamification={{
           streak: gamification.streak,
           xp: gamification.xp,
@@ -515,14 +502,31 @@ const ModernChat: React.FC = () => {
         }}
       />
 
-      <div className={cn("flex-1 flex flex-col min-w-0 relative z-10", showCanvas && "hidden md:flex")}>
-        <NexusNavbar
-          projectName={chat.conversations.find(c => c.id === chat.activeConvId)?.title || "New session"}
-          artifactCount={artifacts.length}
-          syncStatus={isLoading ? "syncing" : "synced"}
-          onOpenStage={() => setStageOpen(true)}
-        />
+      <div className={cn("flex-1 flex flex-col min-w-0 relative z-10", showCanvas && "hidden md:flex", isEmpty && "anx-chat-empty-main")}>
+        {!isEmpty && (
+          <NexusNavbar
+            projectName={chat.conversations.find(c => c.id === chat.activeConvId)?.title || "New session"}
+            artifactCount={artifacts.length}
+            syncStatus={isLoading ? "syncing" : "synced"}
+            onOpenStage={() => setStageOpen(true)}
+          />
+        )}
         {/* Header */}
+        {isEmpty ? (
+          <header className="anx-empty-header">
+            <Button variant="ghost" size="icon" className="anx-empty-menu" onClick={() => setSidebarOpen(!sidebarOpen)} aria-label="Open sidebar">
+              <Menu className="h-4 w-4" />
+            </Button>
+            <div className="anx-empty-mobile-brand">
+              <img src="/airnexus-mark.svg" alt="" />
+              <span>Air Nexus</span>
+            </div>
+            <button className="anx-plan-pill" onClick={() => { setProModalReason("locked"); setProModalOpen(true); }}>
+              <span>{usage.isPro ? "Pro plan" : "Free plan"}</span>
+              {!usage.isPro && <span>Upgrade</span>}
+            </button>
+          </header>
+        ) : (
         <header className="flex items-center gap-2 px-3 py-2.5 border-b border-border/5 bg-card/30 backdrop-blur-3xl sticky top-0 z-10">
           <Button variant="ghost" size="icon" className="h-8 w-8 hover:bg-accent/30 rounded-xl" onClick={() => setSidebarOpen(!sidebarOpen)}>
             <Menu className="h-4 w-4" />
@@ -613,9 +617,11 @@ const ModernChat: React.FC = () => {
             )}
           </div>
         </header>
+        )}
 
+        <div className={isEmpty ? "anx-empty-stack" : "anx-conversation-stack"}>
         {/* Messages */}
-        <div ref={scrollContainerRef} className="flex-1 overflow-y-auto message-list" style={{ overscrollBehavior: "contain", WebkitOverflowScrolling: "touch" }}>
+        <div ref={scrollContainerRef} className={cn("flex-1 overflow-y-auto message-list", isEmpty && "anx-empty-messages")} style={{ overscrollBehavior: "contain", WebkitOverflowScrolling: "touch" }}>
           {chat.loadingMessages ? (
             <div className="flex flex-col gap-4 p-4 max-w-3xl mx-auto mt-4">
               {[1, 2, 3].map(i => (
@@ -629,62 +635,10 @@ const ModernChat: React.FC = () => {
               ))}
             </div>
           ) : chat.messages.length === 0 ? (
-            <div className="flex flex-col items-center justify-center h-full text-center px-4 gap-8">
-              {/* Ultra Hero */}
-              <div className="relative">
-                <div className="absolute inset-0 bg-gradient-to-r from-primary/20 via-primary/10 to-transparent rounded-full blur-3xl scale-150" />
-                <div className="relative h-20 w-20 sm:h-24 sm:w-24 rounded-3xl bg-gradient-to-br from-primary via-primary/70 to-primary/40 flex items-center justify-center animate-hero-glow shadow-2xl shadow-primary/30">
-                  <Sparkles className="h-10 w-10 sm:h-12 sm:w-12 text-primary-foreground animate-float" />
-                </div>
-              </div>
-
-              <div className="space-y-2 max-w-xl">
-                <h2 className="text-3xl sm:text-5xl font-bold font-['Space_Grotesk'] gradient-text leading-tight">
-                  Global infrastructure for thought.
-                </h2>
-                <p className="text-xs sm:text-sm text-muted-foreground/60">
-                  Reason, code, design, research — at the speed of intuition.
-                </p>
-              </div>
-
-              {/* Slash command power-strip */}
-              <div className="flex flex-wrap justify-center gap-1.5 max-w-xl">
-                {SLASH_COMMANDS.map(({ cmd, label, Icon }) => (
-                  <button
-                    key={cmd}
-                    onClick={() => { setInput(cmd + " "); textareaRef.current?.focus(); }}
-                    className="flex items-center gap-1.5 px-2.5 py-1 rounded-full border border-border/15 glass-panel text-[10px] hover:border-primary/40 hover:text-primary transition"
-                  >
-                    <Icon className="h-3 w-3" />
-                    <span className="font-mono">{cmd}</span>
-                    <span className="text-muted-foreground/50 hidden sm:inline">· {label}</span>
-                  </button>
-                ))}
-              </div>
-
-              {/* Suggestion Grid */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5 max-w-3xl w-full">
-                {HERO_SUGGESTIONS.map(({ text, Icon, label }) => (
-                  <button
-                    key={text}
-                    onClick={() => setInput(text)}
-                    className="suggestion-card text-left p-4 rounded-2xl border border-border/10 glass-panel group relative overflow-hidden"
-                  >
-                    <div className="absolute inset-0 bg-gradient-to-br from-primary/0 via-primary/0 to-primary/0 group-hover:from-primary/10 group-hover:via-transparent group-hover:to-fuchsia-500/10 transition-all duration-500" />
-                    <div className="relative">
-                      <div className="h-7 w-7 rounded-lg bg-gradient-to-br from-primary/20 to-fuchsia-500/10 flex items-center justify-center mb-2 group-hover:scale-110 transition-transform">
-                        <Icon className="h-3.5 w-3.5 text-primary" />
-                      </div>
-                      <span className="block text-[10px] font-semibold text-primary/70 mb-1 uppercase tracking-widest">{label}</span>
-                      <span className="block text-[11px] leading-snug text-muted-foreground/80 group-hover:text-foreground transition-colors line-clamp-3">{text}</span>
-                    </div>
-                  </button>
-                ))}
-              </div>
-
-              {!usage.isPro && (
-                <p className="text-[9px] text-muted-foreground/25">{usage.remaining} messages remaining today</p>
-              )}
+            <div className="anx-empty-welcome">
+              <img src="/airnexus-mark.svg" alt="" className="anx-empty-logo" />
+              <h2 className="anx-empty-title">What would you like to work on?</h2>
+              <p className="anx-empty-subtitle">A clear space for thinking, writing, and building.</p>
             </div>
           ) : (
             <div className={fontSize}>
@@ -737,7 +691,7 @@ const ModernChat: React.FC = () => {
         )}
 
         {/* Input Area */}
-        <div className="border-t border-border/5 bg-card/20 backdrop-blur-3xl p-2.5 sm:p-3">
+        <div className={cn("border-t border-border/5 bg-card/20 backdrop-blur-3xl p-2.5 sm:p-3", isEmpty && "anx-empty-composer")}>
           <div className="max-w-3xl mx-auto">
             {/* @Trigger indicator */}
             {triggerMode && (
@@ -772,6 +726,7 @@ const ModernChat: React.FC = () => {
                 : "border-border/10",
               "focus-within:border-primary/30 focus-within:shadow-[0_0_30px_hsl(var(--primary)/0.1)]"
             )}>
+              {!isEmpty && (
               {/* Mode panel toggle */}
               <div className="relative" ref={modePanelRef}>
                 <button
@@ -810,6 +765,8 @@ const ModernChat: React.FC = () => {
                 )}
               </div>
 
+              )}
+
               {uploadedFiles.length === 0 && (
                 <FileUpload files={uploadedFiles} onFilesChange={setUploadedFiles} />
               )}
@@ -818,7 +775,7 @@ const ModernChat: React.FC = () => {
                 value={input}
                 onChange={e => setInput(e.target.value)}
                 onKeyDown={handleKeyDown}
-                placeholder={triggerMode === "image" ? "Describe your image..." : triggerMode === "music" ? "Describe your music..." : "Message AirNexus… (try @Image, @Music, or @Video)"}
+                placeholder={triggerMode === "image" ? "Describe your image..." : triggerMode === "music" ? "Describe your music..." : isEmpty ? "Message Air Nexus..." : "Message Air Nexus… (try @Image, @Music, or @Video)"}
                 rows={1}
                 className="flex-1 bg-transparent border-none outline-none resize-none text-sm py-1.5 placeholder:text-muted-foreground/25 max-h-[160px]"
               />
@@ -844,10 +801,8 @@ const ModernChat: React.FC = () => {
                 </button>
               </div>
             </div>
-            <p className="text-center text-[8px] text-muted-foreground/15 mt-2">
-              AirNexus — World's Best AI
-            </p>
           </div>
+        </div>
         </div>
       </div>
 
@@ -882,7 +837,7 @@ const ModernChat: React.FC = () => {
       />
       <ProPlanModal isOpen={proModalOpen} onClose={() => setProModalOpen(false)} reason={proModalReason} onProActivated={() => usage.refreshPro()} />
       <AchievementToast achievement={gamification.newAchievement} onDismiss={gamification.dismissAchievement} />
-      <FloatingBadge />
+      {!isEmpty && <FloatingBadge />}
       <ArtifactStage artifacts={artifacts} isOpen={stageOpen} onClose={() => setStageOpen(false)} />
       <AirApiPanel open={airApiOpen} onClose={() => setAirApiOpen(false)} />
       <Codespace
